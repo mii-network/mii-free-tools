@@ -1,5 +1,5 @@
-import { kineticPresets } from './motion-kinetic.mjs?v=1';
-import { textLooks } from './motion-looks.mjs?v=2';
+import { kineticPresets } from './motion-kinetic.mjs?v=3';
+import { editShake,editZoom } from './motion-edit-presets.mjs?v=1';
 
 const text = [
   ['rise', 'Velvet Rise', 'A low lift with a long, soft settle.', [[0,0,.15,.93,.96,0,0],[.62,0,-.008,1.012,1.008,0,1],[1,0,0,1,1,0,1]]],
@@ -62,10 +62,10 @@ export const catalog = Object.fromEntries(Object.entries({ text, zoom, shake }).
 ]));
 
 export const formats = { '9:16': [1080,1920], '16:9': [1920,1080], '1:1': [1080,1080] };
-const textBase = new Map(catalog.text.map(profile=>[profile.id,profile]));
-catalog.text.unshift(...kineticPresets,...textLooks.map(look=>({
-  ...textBase.get(look.motion),id:look.id,name:look.name,description:look.description,look,
-})));
+catalog.text.unshift(...kineticPresets);
+for (const [kind,rows] of [['zoom',editZoom],['shake',editShake]]) {
+  catalog[kind].unshift(...rows.map(([id,name,description,keys])=>({id,name,kind,description,keys})));
+}
 export const staticText = { id:'custom-fx', name:'Custom Text FX', kind:'text', source:[] };
 const still = [0,0,1,1,0,1];
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -101,10 +101,20 @@ export function motionFrame(profile, t, treatment, strength) {
   if (profile.kind === 'zoom') {
     const exponent = 1 / treatment.timing;
     const phase = t < .5 ? .5 * Math.pow(t * 2, exponent) : 1 - .5 * Math.pow((1 - t) * 2, exponent);
-    const rows = profile.source[0].map(([time,x,y,scale,roll = 0]) => [time,x,y,scale,roll]);
-    const [x,y,scale,roll] = readKeys(rows, phase, (u) => lerp(u, ease(u), clamp(1.48 - treatment.frequency, .14, .9)));
+    const rows = (profile.keys ?? profile.source[0]).map(([time,x,y,scale,roll = 0]) => [time,x,y,scale,roll]);
+    const interpolation = u => lerp(u,ease(u),clamp(1.48 - treatment.frequency,.14,.9));
+    const [x,y,scale,roll] = readKeys(rows,phase,interpolation);
     const zoomFactor = 1 + (scale - 1) * amount;
     return [x * amount,y * amount,zoomFactor,zoomFactor,roll * amount,1];
+  }
+
+  if (profile.keys) {
+    const exponent = 1 / treatment.timing;
+    const phase = t < .5 ? .5 * Math.pow(t * 2, exponent) : 1 - .5 * Math.pow((1 - t) * 2, exponent);
+    const [x,y,roll] = readKeys(profile.keys,phase,u=>lerp(u,ease(u),clamp(1.55-treatment.frequency,.22,.92)));
+    const dx=x*amount, dy=y*amount, rotation=roll*amount;
+    const scale=1+2.2*Math.max(Math.abs(dx),Math.abs(dy))+.032*Math.abs(rotation);
+    return [dx,dy,scale,scale,rotation,1];
   }
 
   const [frequency,x,y,roll,decay,pattern] = profile.source;

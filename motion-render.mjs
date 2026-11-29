@@ -1,8 +1,8 @@
-import { formats,treatments } from './motion-presets.mjs?v=4';
-import { typeStyles } from './motion-export.mjs?v=4';
-import { textLayers } from './motion-looks.mjs?v=2';
-import { kineticFrame,layoutForText } from './motion-kinetic.mjs?v=1';
-import { activeAt, clamp,effectFor, poseAt } from './motion-project.mjs?v=3';
+import { formats,treatments } from './motion-presets.mjs?v=6';
+import { typeStyles } from './motion-export.mjs?v=6';
+import { textLayers } from './motion-looks.mjs?v=3';
+import { kineticFrame,layoutForText,matteInsets } from './motion-kinetic.mjs?v=3';
+import { activeAt, clamp,effectFor, poseAt } from './motion-project.mjs?v=5';
 
 const sleepError = () => new Error('Media did not finish loading.');
 function eventOnce(target,event,signal) {
@@ -56,7 +56,7 @@ function textLines(context,value,maxWidth) {
   return result;
 }
 
-function drawTextLook(ctx,layer,text,size,y,bloom=0) {
+function drawTextLook(ctx,layer,text,size,y) {
   for (const pass of textLayers(layer.finish)) {
     if(pass.role==='outline') continue;
     ctx.save();
@@ -64,9 +64,9 @@ function drawTextLook(ctx,layer,text,size,y,bloom=0) {
     ctx.fillStyle=pass.color;
     if(pass.role==='glow') {
       ctx.shadowColor=pass.color;
-      ctx.shadowBlur=Math.max(1,size*(pass.blur+.23*bloom));
+      ctx.shadowBlur=Math.max(1,size*pass.blur);
       if ('filter' in ctx) {
-        const blur='blur('+Math.max(1,size*(pass.blur*.7+bloom*.10))+'px)';
+        const blur='blur('+Math.max(1,size*pass.blur*.7)+'px)';
         ctx.filter=ctx.filter==='none' ? blur : ctx.filter+' '+blur;
       }
     }
@@ -100,10 +100,14 @@ function paintKinetic(ctx,layer,spec,style,width,height,size,time) {
     ctx.rotate(f.rotation*Math.PI/180);
     ctx.scale(f.sx,f.sy);
     ctx.globalAlpha*=f.opacity;
-    if(f.crop>.002){
-      const y=f.swipe>0 ? (-.56+f.crop*1.12)*size : -.84*size;
+    const matte=matteInsets(spec,f);
+    if(matte) {
+      const [top,right,bottom,left]=matte;
+      const width=item.width*size;
+      const height=1.12*size;
       ctx.beginPath();
-      ctx.rect(-item.width*.58*size-size*.5,y,(item.width*1.16+1)*size,(1.40-f.crop*1.12)*size);
+      ctx.rect((left-.5)*width,(top-.5)*height,
+        Math.max(0,1-left-right)*width,Math.max(0,1-top-bottom)*height);
       ctx.clip();
     }
     if(f.blur>.003 && 'filter' in ctx) ctx.filter='blur('+f.blur*size+'px)';
@@ -114,7 +118,7 @@ function paintKinetic(ctx,layer,spec,style,width,height,size,time) {
       ctx.fillStyle='#1febff'; ctx.fillText(item.text,-f.split*size,0);
       ctx.restore();
     }
-    drawTextLook(ctx,layer,item.text,size,0,f.bloom);
+    drawTextLook(ctx,layer,item.text,size,0);
     ctx.restore();
   }
 }

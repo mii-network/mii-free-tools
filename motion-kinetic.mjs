@@ -1,44 +1,48 @@
+import { editorialText } from './motion-edit-presets.mjs?v=1';
+import { signatureEntries } from './motion-signature-presets.mjs?v=2';
+
 const entries = [
-  ['laser-gate','Laser Gate','grapheme','forward','#fff6fa','#ff0757',66,0,0,
+  ['laser-gate','Laser Gate','grapheme','forward',
     [.07,.48,.78,.19,.06,0,.38,.24,.17,.11,0,1,1],
-    'A hard vertical matte scans across letters with a hot edge and a delayed cyan trail.'],
-  ['blackglass-shutter','Blackglass Shutter','grapheme','center','#f1fcff','#37b9ff',32,0,4,
+    'A vertical matte scans the line with a short color-channel split.'],
+  ['blackglass-shutter','Blackglass Shutter','grapheme','center',
     [.15,.48,.80,.18,0,.51,.14,-.24,.11,.05,0,1,-1],
-    'Center-first shutter with squeezed letter faces and a reverse matte on exit.'],
-  ['lens-rack','Lens Rack','word','forward','#f7ecff','#a14cff',52,0,0,
+    'The center opens first with squeezed letter faces and a reverse matte.'],
+  ['lens-rack','Lens Rack','word','forward',
     [.17,.49,.76,.22,-.09,.14,0,.08,.49,.04,0,0,1],
-    'Rack focus across words, tightening the optical bloom before separating again.'],
-  ['tungsten-burn','Tungsten Burn','grapheme','reverse','#fff5d2','#ff8613',60,12,2,
+    'Focus shifts through each word before the line settles.'],
+  ['tungsten-burn','Tungsten Burn','grapheme','reverse',
     [.11,.43,.76,.21,0,.31,.20,.16,.29,.08,3,1,1],
-    'A tungsten flare hits the type face, then cools to a warm beveled edge.'],
-  ['chromatic-tear','Chromatic Tear','grapheme','alternating','#f4fbff','#ff30a9',49,0,0,
+    'A brisk stagger, quick focus recovery and a vertical wipe.'],
+  ['chromatic-tear','Chromatic Tear','grapheme','alternating',
     [.05,.30,.74,.24,.67,.12,-.28,.13,.11,.40,-4,0,-1],
     'Alternating horizontal tears, brief color-channel separation, then a clean snap into focus.'],
-  ['silver-press','Silver Press','grapheme','edges','#effbff','#62cbff',39,21,4,
+  ['silver-press','Silver Press','grapheme','edges',
     [.10,.45,.82,.18,.11,-.58,.28,-.27,.12,.08,8,1,-1],
-    'Embossed letters compress on impact, settle edge-first and close with a brief shutter.'],
-  ['magenta-orbit','Magenta Orbit','grapheme','center','#fff1f7','#ff1598',64,8,0,
+    'Letters compress on entry, settle edge-first, and close with a shutter.'],
+  ['magenta-orbit','Magenta Orbit','grapheme','center',
     [.15,.52,.74,.25,.33,.28,-.18,.18,.21,.24,17,0,1],
-    'Center-first curved approach, light falloff and an opposing rotation on exit.'],
-  ['optic-cascade','Optic Cascade','grapheme','alternating','#effff9','#16ffbf',57,0,0,
+    'A center-first arc with an opposing rotation on exit.'],
+  ['optic-cascade','Optic Cascade','grapheme','alternating',
     [.20,.51,.75,.24,.06,.69,.04,-.35,.26,.09,-5,1,1],
-    'Alternating vertical kicks, clipped rises and a bright mint light pass.'],
-  ['spectrum-type','Spectrum Type','grapheme','forward','#fff5ff','#8e58ff',55,0,3,
+    'Alternating vertical kicks and clipped rises.'],
+  ['spectrum-type','Spectrum Type','grapheme','forward',
     [.12,.46,.73,.26,.27,.04,.36,.07,.16,.38,5,0,-1],
     'Elastic character tracking with prism offsets that collapse into a sharp face.'],
-  ['whiteout-cut','Whiteout Cut','word','reverse','#fffdfa','#ffc89f',48,0,0,
+  ['whiteout-cut','Whiteout Cut','word','reverse',
     [.08,.37,.77,.22,-.42,-.07,.33,.21,.39,.12,0,1,-1],
-    'Reverse word cut with a brief white-hot edge and a fast defocus exit.'],
+    'Reverse word cut and fast defocus exit.'],
 ];
 
-export const kineticPresets = entries.map(([id,name,unit,order,face,tint,glow,depth,outline,values,description])=>({
+export const kineticPresets = [...editorialText,...signatureEntries,...entries].map(
+  ([id,name,unit,order,values,description,signature])=>({
   id,name,kind:'text',description, source:[],
-  look:{id,face,finish:{tint,glow,depth,outline,angle:43,echo:0}},
   kinetic:{
     unit,order,matte:values[11]===1,swipe:values[12],
     stagger:values[0],entryEnd:values[1],exitStart:values[2],exitLength:values[3],
     x:values[4],y:values[5],stretch:values[6],flatten:values[7],
     blur:values[8],split:values[9],rotation:values[10],
+    ...signature,
   },
 }));
 
@@ -59,6 +63,32 @@ function orderAt(order,index,count) {
   }
 }
 
+export function matteInsets(spec,frame) {
+  if(frame.crop<=.002) return null;
+  const crop=frame.crop;
+  const side=-.52, edge=-.25;
+  switch(spec.axis) {
+    case 'horizontal': return frame.swipe>0 ? [edge,edge,edge,crop] : [edge,crop,edge,edge];
+    case 'horizontal-iris': return [edge,crop*.5,edge,crop*.5];
+    case 'vertical-iris': return [crop*.5,side,crop*.5,side];
+    default: return frame.swipe>0 ? [crop,side,edge,side] : [edge,side,crop,side];
+  }
+}
+
+export function matteCSS(insets) {
+  return insets ? 'inset('+insets.map(value=>(value*100).toFixed(2)+'%').join(' ')+')' : '';
+}
+
+function entranceRemaining(curve,t) {
+  switch(curve) {
+    case 'smooth': return 1-smooth(t);
+    case 'accelerate': return 1-t*t*t;
+    case 'strike': return Math.pow(1-t,5.5);
+    case 'fold': return (1+Math.cos(t*Math.PI))*.5;
+    default: return 1-easeOut(t);
+  }
+}
+
 export function kineticFrame(spec,progress,index,count,treatment,strength) {
   const order=count<=1 ? 0 : orderAt(spec.order,index,count);
   const lane=count<=1 ? 0 : index/(count-1)-.5;
@@ -69,22 +99,25 @@ export function kineticFrame(spec,progress,index,count,treatment,strength) {
   const inPhase=clamp((progress-entryStart)/entryDuration);
   const outStart=spec.exitStart + (1-order)*Math.min(.11,(1-spec.exitStart)*.36);
   const outPhase=clamp((progress-outStart)/Math.min(1-outStart,spec.exitLength/timing));
-  const entry=1-easeOut(inPhase);
+  const entry=entranceRemaining(spec.curve,inPhase);
   const exit=smooth(outPhase);
   const turn=spec.order==='alternating' && index%2===1 ? -1 : 1;
   const settle=Math.sin(2*Math.PI*inPhase)*inPhase*entry;
-  const bloom=Math.max(smooth(pulse(inPhase,.40,.44)),smooth(pulse(outPhase,.46,.45))*.74);
+  const impact=(spec.impact ?? 0)*gain*smooth(pulse(inPhase,.66,.24));
+  const sweep=spec.sweep ? smooth(pulse(progress,.53+order*.16,.058))*spec.sweep : 0;
+  const bloom=clamp(Math.max(smooth(pulse(inPhase,.40,.44)),
+    smooth(pulse(outPhase,.46,.45))*.74,sweep));
   const x=(turn*spec.x*(entry-exit*.73)+lane*(entry+exit)*.23+settle*.23)*gain;
-  const y=(turn*spec.y*(entry-exit*.68)+settle*.24)*gain;
+  const y=(turn*spec.y*(entry-exit*.68)+settle*.24)*gain + impact*.04;
   const alpha=smooth(clamp(inPhase*2.1))*(1-smooth(outPhase));
   return {
-    x,y, sx:clamp(1+spec.stretch*(entry+exit*.55)*gain+settle*.2,.14,3.2),
-    sy:clamp(1-spec.flatten*(entry+.75*exit)*gain+settle*.3,.14,3.2),
+    x,y, sx:clamp(1+spec.stretch*(entry+exit*.55)*gain+settle*.2+impact*.11,.14,3.2),
+    sy:clamp(1-spec.flatten*(entry+.75*exit)*gain+settle*.3-impact*.19,.14,3.2),
     rotation:turn*spec.rotation*(entry-exit*.67)*gain,
     opacity:alpha, blur:Math.min(.65,spec.blur*gain*(entry+exit*.82)),
     bloom, split:spec.split*gain*bloom*.42,
     crop:spec.matte ? Math.max(1-smooth(clamp(inPhase*1.06)),smooth(outPhase)) : 0,
-    swipe:outPhase>0 ? -spec.swipe : spec.swipe,
+    swipe:(outPhase>0 ? -spec.swipe : spec.swipe)*(spec.alternateMask ? turn : 1),
   };
 }
 
@@ -92,6 +125,7 @@ const segmenter = typeof Intl.Segmenter==='function' ? new Intl.Segmenter(undefi
 const complexScripts = /[\u0590-\u08ff\u0900-\u0dff\u1780-\u17ff]/u;
 const charUnits = value => segmenter ? [...segmenter.segment(value)].map(unit=>unit.segment) : Array.from(value);
 function splitUnits(line,mode) {
+  if (mode==='line') return [line];
   if (mode==='word' || complexScripts.test(line)) return line.match(/\s+|[^\s]+/gu) ?? [];
   return charUnits(line);
 }
@@ -100,7 +134,8 @@ export function kineticLayout(text,mode,width,measure) {
   const rows=[];
   for(const textLine of String(text).replace(/\r\n?/g,'\n').split('\n')) {
     let row={units:[],width:0};
-    const parts=splitUnits(textLine,mode).flatMap(part=>part.trim() && measure(part)>width ? charUnits(part) : [part]);
+    const modeForLine = mode==='line' && measure(textLine)>width ? 'word' : mode;
+    const parts=splitUnits(textLine,modeForLine).flatMap(part=>part.trim() && measure(part)>width ? charUnits(part) : [part]);
     for(const part of parts) {
       if(!part.trim()&&!row.units.length) continue;
       const w=Math.max(.05,measure(part));

@@ -1,7 +1,7 @@
-import { kineticFrame,layoutForText } from './motion-kinetic.mjs?v=1';
-import { layerOffset,textLayers,textShadows } from './motion-looks.mjs?v=2';
+import { kineticFrame,layoutForText,matteCSS,matteInsets } from './motion-kinetic.mjs?v=3';
+import { layerOffset,textLayers,textShadows } from './motion-looks.mjs?v=3';
 
-import { formats } from './motion-presets.mjs?v=4';
+import { formats } from './motion-presets.mjs?v=6';
 const round=n=>Number(n.toFixed(5));
 const csv=(...numbers)=>numbers.map(round).join(',');
 const xml=value=>String(value)
@@ -22,14 +22,15 @@ function tracks(profile,options,style) {
     frames:Array.from({length:n+1},(_,frame)=>{
       const t=frame/n;
       const p=kineticFrame(profile.kinetic,t,i,count,options.treatment,options.strength);
-      return [t,(part.x+p.x),part.y+p.y,p.sx,p.sy,p.rotation,p.opacity,p.blur,p.bloom,p.crop,p.swipe,p.split].map(round);
+      const matte=matteInsets(profile.kinetic,p) ?? [-.65,-.65,-.65,-.65];
+      return [t,part.x+p.x,part.y+p.y,p.sx,p.sy,p.rotation,p.opacity,p.blur,p.bloom,p.crop,p.swipe,p.split,...matte].map(round);
     }),
   }));
 }
 
-function presetLayers(options,includeOutline){
+function presetLayers(profile,options,includeOutline){
   const passes=textLayers(options.finish).filter(p=>includeOutline || p.role!=='outline');
-  passes.unshift(
+  if (profile.kinetic.split) passes.unshift(
     {name:'Chromatic Red',role:'split',color:'#ff245e',x:0,y:0,direction:1,opacity:1},
     {name:'Chromatic Cyan',role:'split',color:'#1febff',x:0,y:0,direction:-1,opacity:1},
   );
@@ -47,7 +48,7 @@ export function kineticJSX(profile,options,style) {
   const d={...metadata(profile,options,style),
     font:/[^\u0000-\u024f]/u.test(options.text) ? style.jp : style.ae,
     motionBlur:Boolean(options.blur), tint:rgb(finish?.tint ?? options.color), outline:(finish?.outline ?? 0)/100,
-    glow:finish?.glow ?? 0, layers:presetLayers(options,false).map(l=>({...l,color:rgb(l.color)})),
+    glow:finish?.glow ?? 0, layers:presetLayers(profile,options,false).map(l=>({...l,color:rgb(l.color)})),
   };
   return [
     '// Run with File > Scripts > Run Script File.',
@@ -69,8 +70,8 @@ export function kineticJSX(profile,options,style) {
     '      if(pass.role==="glow" && group && group.canAddProperty("ADBE Glo2")) {',
     '        var g=group.addProperty("ADBE Glo2"); g.name="MII Bloom";',
     '        var threshold=g.property("ADBE Glo2-0002"); if(threshold)threshold.setValue(0);',
-    '        key(g.property("ADBE Glo2-0003"),times,f.map(function(k){return Math.min(1000,d.size*(pass.blur+k[8]*.22));}));',
-    '        key(g.property("ADBE Glo2-0004"),times,f.map(function(k){return .55+d.glow/58+k[8]*1.8;}));',
+    '        var radius=g.property("ADBE Glo2-0003"); if(radius)radius.setValue(Math.min(1000,d.size*pass.blur));',
+    '        var intensity=g.property("ADBE Glo2-0004"); if(intensity)intensity.setValue(.55+d.glow/58);',
     '      }',
     '      if(pass.role==="face" && group && group.canAddProperty("ADBE Gaussian Blur 2")) {',
     '        var blur=group.addProperty("ADBE Gaussian Blur 2"); blur.name="MII Defocus";',
@@ -79,12 +80,11 @@ export function kineticJSX(profile,options,style) {
     '      if(pass.role==="face" && f.some(function(k){return k[9]>.005;})) {',
     '        var groupMask=layer.property("ADBE Mask Parade");',
     '        if(!groupMask || !groupMask.canAddProperty("ADBE Mask Atom")) return;',
-    '        var r=layer.sourceRectAtTime(0,false), pad=d.size*.65;',
+    '        var r=layer.sourceRectAtTime(0,false);',
     '        var mask=groupMask.addProperty("ADBE Mask Atom"); mask.name="Reveal matte";',
     '        key(mask.property("ADBE Mask Shape"),times,f.map(function(k){',
-    '          var s=new Shape(), l=r.left-pad, right=r.left+r.width+pad;',
-    '          var top=k[9]>.002 && k[10]>0 ? r.top+r.height*k[9] : r.top-pad;',
-    '          var bot=k[9]>.002 && k[10]<0 ? r.top+r.height*(1-k[9]) : r.top+r.height+pad;',
+    '          var s=new Shape(), top=r.top+r.height*k[12], bot=r.top+r.height*(1-k[14]);',
+    '          var l=r.left+r.width*k[15], right=r.left+r.width*(1-k[13]);',
     '          s.vertices=[[l,top],[right,top],[right,bot],[l,bot]];',
     '          s.inTangents=[[0,0],[0,0],[0,0],[0,0]];s.outTangents=s.inTangents;s.closed=true;return s;',
     '        }));',
@@ -122,9 +122,9 @@ export function kineticJSX(profile,options,style) {
 
 export function kineticXML(profile,options,style) {
   const d=metadata(profile,options,style);
-  const length=Math.round(d.duration*1000);
+  const length=Math.max(1,Math.round(d.duration*1000));
   const font=xml('googlefonts?name='+style.alight+'&weight=700');
-  const passes=presetLayers(options,true);
+  const passes=presetLayers(profile,options,true);
   const animated=(track,name,get,property=false)=>{
     const tag=property ? 'property' : name;
     const attr=property ? ' name="'+name+'" type="float"' : '';
@@ -157,7 +157,7 @@ export function kineticXML(profile,options,style) {
       ...(p.role==='face' ? ['<effect id="com.alightcreative.effects.gaussianblur" locallyApplied="true">',
         animated(track,'strength',k=>round(Math.min(1,k[7]*1.4)),true),'</effect>'] : []),
       ...(p.role==='glow' ? ['<effect id="com.alightcreative.effects.softglow" locallyApplied="true">',
-        values(p),animated(track,'brightness',k=>round(.8+k[8]*1.09),true),'</effect>'] : []),
+        values(p),'<property name="brightness" type="float" value="1"/>','</effect>'] : []),
       '</text>',
     ])),
     '</scene>','',
@@ -179,8 +179,7 @@ export function kineticStyles(profile,options,style) {
         '.'+name+' > span:nth-child('+(i+1)+') { animation:'+k+' '+round(options.duration)+'s linear both; }',
         '@keyframes '+k+'{',
         ...p.frames.map(f=>{
-          const clip=f[9]>.002 ? (f[10]>0 ? 'inset('+round(f[9]*100)+'% -52% -25% -52%)' :
-            'inset(-25% -52% '+round(f[9]*100)+'% -52%)') : 'none';
+          const clip=(f[9]>.002 ? matteCSS(f.slice(12,16)) : '') || 'none';
           return round(f[0]*100)+'% {transform:translate(-50%,-50%) translate('+f[1]+'em,'+f[2]+'em) rotate('+f[5]+
             'deg) scale('+f[3]+','+f[4]+');opacity:'+f[6]+';filter:blur('+f[7]+'em);clip-path:'+clip+';}';
         }),'}',

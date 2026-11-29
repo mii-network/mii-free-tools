@@ -12,8 +12,8 @@ const pages = {
   text: {
     root: document.getElementById('motion-editor'),
     title: 'MII MOTION LAB · MII NETWORK',
-    view: () => import('./motion-view.js?v=5'),
-    engine: () => import('./motion-lab.js?v=4'),
+    view: () => import('./motion-view.js?v=6'),
+    engine: () => import('./motion-lab.js?v=6'),
   },
   video: {
     root: document.getElementById('video-editor'),

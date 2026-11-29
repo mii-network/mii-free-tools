@@ -34,15 +34,17 @@ export default `
         <button type="button" data-motion-kind="text" aria-pressed="true">Text</button>
         <button type="button" data-motion-kind="zoom" aria-pressed="false">Zoom</button>
         <button type="button" data-motion-kind="shake" aria-pressed="false">Shake</button>
+        <button type="button" data-motion-kind="style" aria-pressed="false">Style</button>
+        <button type="button" data-motion-kind="glow" aria-pressed="false">Glow</button>
       </div>
       <label class="effects-search"><input type="search" id="motion-search" placeholder="Find an effect" aria-label="Find an effect" autocomplete="off"></label>
       <div class="effects-list" id="motion-presets" role="group" aria-label="Motion presets"></div>
-      <div class="effects-variation">
+      <div class="effects-variation" id="motion-variation">
         <label>Variation <select hidden data-picker-label="Variation" id="motion-treatment"></select></label>
         <label><span class="effects-intensity-label">Intensity <output id="motion-strength-value" for="motion-strength"></output></span>
           <input id="motion-strength" type="range" min="15" max="150" value="100">
         </label>
-        <button type="button" id="motion-clear-effect" aria-label="Clear preset">Clear</button>
+        <button type="button" id="motion-clear-effect" aria-label="Clear motion preset">Clear</button>
       </div>
     </aside>
     <section class="composition-panel composition-viewer" aria-label="Composition preview">
@@ -85,12 +87,16 @@ export default `
             <input id="motion-depth" type="range" min="0" max="32" value="0"></label>
           <label class="inspector-full"><span class="effects-intensity-label">Depth angle <output id="motion-angle-value" for="motion-angle"></output></span>
             <input id="motion-angle" type="range" min="0" max="359" value="0"></label>
-          <label class="inspector-full"><span class="effects-intensity-label">Glow <output id="motion-glow-value" for="motion-glow"></output></span>
-            <input id="motion-glow" type="range" min="0" max="80" value="0"></label>
           <label class="inspector-full"><span class="effects-intensity-label">Outline <output id="motion-outline-value" for="motion-outline"></output></span>
             <input id="motion-outline" type="range" min="0" max="18" value="0"></label>
           <label class="inspector-full"><span class="effects-intensity-label">Color split <output id="motion-echo-value" for="motion-echo"></output></span>
             <input id="motion-echo" type="range" min="0" max="55" value="0"></label>
+        </fieldset>
+        <fieldset id="motion-glow-controls" hidden>
+          <legend>Glow</legend>
+          <label class="inspector-full">Glow color <input hidden type="text" id="motion-glowTint" data-paint-label="Glow color" value="#ff1757"></label>
+          <label class="inspector-full"><span class="effects-intensity-label">Glow <output id="motion-glow-value" for="motion-glow"></output></span>
+            <input id="motion-glow" type="range" min="0" max="80" value="0"></label>
         </fieldset>
         <fieldset id="motion-transform-controls">
           <legend>Transform</legend>

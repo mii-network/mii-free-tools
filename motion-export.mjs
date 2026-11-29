@@ -1,7 +1,7 @@
-import { formats, sampleMotion } from './motion-presets.mjs?v=4';
-import { emptyFinish, layerOffset, textLayers, textShadows } from './motion-looks.mjs?v=2';
+import { formats, sampleMotion } from './motion-presets.mjs?v=6';
+import { emptyFinish, layerOffset, textLayers, textShadows } from './motion-looks.mjs?v=3';
 
-import { kineticJSX,kineticXML,kineticStyles } from './motion-kinetic-export.mjs?v=1';
+import { kineticJSX,kineticXML,kineticStyles } from './motion-kinetic-export.mjs?v=3';
 
 const num = value => String(Number(value.toFixed(5)));
 const csv = (...values) => values.map(num).join(',');

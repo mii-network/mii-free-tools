@@ -1,11 +1,11 @@
-import { catalog, formats, staticText, treatments } from './motion-presets.mjs?v=4';
-import { afterEffectsPreset, alightPreset, cssPreset, typeStyles } from './motion-export.mjs?v=4';
+import { catalog, formats, staticText, treatments } from './motion-presets.mjs?v=6';
+import { afterEffectsPreset, alightPreset, cssPreset, typeStyles } from './motion-export.mjs?v=6';
 import { activeAt, applyTransform, clamp, editLayerTiming, effectFor, frameTime,
-  keyframeIndex, newLayer, poseAt, setKey, transformAt } from './motion-project.mjs?v=3';
-import { emptyFinish, hexColor } from './motion-looks.mjs?v=2';
-import { layoutForText } from './motion-kinetic.mjs?v=1';
-import { updateTextLayer,paintTextLayer } from './motion-kinetic-view.mjs?v=1';
-import { installPickers } from './motion-picker.mjs?v=1';
+  keyframeIndex, newLayer, poseAt, setKey, transformAt } from './motion-project.mjs?v=5';
+import { emptyFinish, glowLooks, hexColor, textLooks } from './motion-looks.mjs?v=3';
+import { layoutForText } from './motion-kinetic.mjs?v=3';
+import { updateTextLayer,paintTextLayer } from './motion-kinetic-view.mjs?v=3';
+import { installPickers } from './motion-picker.mjs?v=2';
 
 const editor = document.querySelector('#motion-editor');
 const field = (name) => editor.querySelector('#motion-' + name);
@@ -27,8 +27,9 @@ const finishNames = ['depth','angle','glow','outline','echo'];
 let updatePickers = () => {};
 const transformNames = ['x','y','scale','rotation','opacity'];
 let id = 1;
-let scene = { ratio:'16:9', length:3, fps:30, selected:1, layers:[newLayer(1,'text','残響',0,3)] };
-scene.layers[0].effect = { kind:'text', id:'rise' };
+const exampleLayer = newLayer(1,'text','HALLO WORLD',0,3);
+exampleLayer.effect = { kind:'text',id:'caption-gate' };
+let scene = { ratio:'16:9',length:3,fps:30,selected:1,layers:[exampleLayer] };
 let kind = 'text';
 let time = 1.4;
 let playing = false;
@@ -396,12 +397,14 @@ function renderInspector() {
   field('inspector-name').textContent = layer ? labelOf(layer) : 'No layer selected';
   field('type-controls').hidden = layer?.type !== 'text';
   field('finish-controls').hidden = layer?.type !== 'text';
+  field('glow-controls').hidden = layer?.type !== 'text';
   field('transform-controls').hidden = !layer;
   field('trim-controls').hidden = !layer;
   field('edit-canvas').disabled = layer?.type !== 'text';
   const hasPreset = Boolean(effect || layer?.finish);
   for (const name of ['duplicate','delete']) field(name).disabled = !layer;
-  for (const name of ['clear-effect','export-ae','export-am','copy']) field(name).disabled = !hasPreset;
+  for (const name of ['export-ae','export-am','copy']) field(name).disabled = !hasPreset;
+  field('clear-effect').disabled = !effect;
   for (const name of ['treatment','strength']) field(name).disabled = !effect;
   const index = scene.layers.indexOf(layer);
   field('forward').disabled = !layer || index === scene.layers.length - 1;
@@ -416,6 +419,7 @@ function renderInspector() {
   field('color').value = layer.color;
   const finish = layer.finish ?? emptyFinish;
   field('tint').value = finish.tint;
+  field('glowTint').value = finish.glowTint ?? finish.tint;
   for (const name of finishNames) fillFinish(name,finish);
   field('size').value = layer.size;
   field('easing').value = layer.easing;
@@ -427,7 +431,7 @@ function renderInspector() {
 function chooseCategory() {
   const layer = selected();
   if (layer?.effect) kind = layer.effect.kind;
-  else if (layer?.type === 'media' && kind === 'text') kind = 'zoom';
+  else if (layer?.type === 'media' && kind !== 'shake') kind = 'zoom';
   else if (layer?.type === 'text') kind = 'text';
 }
 
@@ -436,11 +440,14 @@ function renderEffects() {
   const query = field('search').value.toLowerCase().trim();
   const list = field('presets');
   list.replaceChildren();
-  const effects = catalog[kind];
+  const styling = kind === 'style' || kind === 'glow';
+  const effects = kind === 'style' ? textLooks : kind === 'glow' ? glowLooks : catalog[kind];
+  field('variation').hidden = styling;
   field('count').textContent = effects.length + ' presets';
   for (const option of editor.querySelectorAll('[data-motion-kind]')) {
-    option.setAttribute('aria-pressed',String(option.dataset.motionKind === kind));
-    option.disabled = layer?.type === 'media' && option.dataset.motionKind === 'text';
+    const category = option.dataset.motionKind;
+    option.setAttribute('aria-pressed',String(category === kind));
+    option.disabled = layer?.type === 'media' && !['zoom','shake'].includes(category);
   }
   for (const effect of effects) {
     if (query && ![effect.name,effect.description].some(s=>s.toLowerCase().includes(query))) continue;
@@ -448,25 +455,35 @@ function renderEffects() {
     button.type = 'button';
     button.title = effect.description;
     button.disabled = !layer;
-    button.setAttribute('aria-pressed',String(layer?.effect?.id === effect.id));
-    const badge = effect.kinetic ? 'FX' : effect.look?.finish.depth ? '3D' : effect.look ? 'FX' : 'Aa';
-    const icon = node('span','effect-icon',kind === 'text' ? badge : kind === 'zoom' ? '↗' : '≋');
-    if (effect.look) {
+    const finish = layer?.finish ?? emptyFinish;
+    const matchesFinish = styling && Object.entries(effect.finish).every(([key,value])=>
+      (finish[key] ?? finish.tint) === value);
+    const active = kind === 'glow' && effect.finish.glow === 0 ? !finish.glow :
+      kind === 'style' ? matchesFinish && effect.face === layer?.color :
+      kind === 'glow' ? matchesFinish : layer?.effect?.id === effect.id;
+    button.setAttribute('aria-pressed',String(active));
+    const icon = node('span','effect-icon',kind === 'style' && effect.finish.depth ? '3D' :
+      kind === 'glow' ? '✦' : kind === 'zoom' ? '↗' : kind === 'shake' ? '≋' : 'Aa');
+    if (styling) {
       button.dataset.textLook = '';
-      icon.style.color = effect.look.face;
-      icon.style.backgroundColor = effect.look.finish.tint + '40';
+      icon.style.color = effect.face;
+      icon.style.backgroundColor = effect.face + '32';
     }
     icon.setAttribute('aria-hidden','true');
     button.append(icon,node('span','effect-label',effect.name));
     button.addEventListener('click',() => {
       edit(() => {
-        layer.effect = { kind:effect.kind,id:effect.id };
-        if (effect.look) {
-          layer.finish = { ...effect.look.finish };
-          layer.color = effect.look.face;
+        if (styling) {
+          const previous = layer.finish ?? emptyFinish;
+          layer.finish = { ...previous,glowTint:previous.glowTint ?? previous.tint,...effect.finish };
+          if (kind === 'style') layer.color = effect.face;
+        } else {
+          layer.effect = { kind:effect.kind,id:effect.id };
         }
       });
-      if (!reduced.matches) play(layer);
+      if (styling) {
+        if (!playing && layer.effect?.kind === 'text') seekTo(layer.start + (layer.end-layer.start)*.59);
+      } else if (!reduced.matches) play(layer);
       else seekTo(layer.start + (layer.end-layer.start)*.5);
     });
     list.append(button);
@@ -602,7 +619,7 @@ field('edit-canvas').addEventListener('click',beginInline);
 field('undo').addEventListener('click',() => travel(history,future));
 field('redo').addEventListener('click',() => travel(future,history));
 field('search').addEventListener('input',renderEffects);
-field('clear-effect').addEventListener('click',() => { const layer = selected(); if (layer) edit(() => { layer.effect = null; layer.finish = null; }); });
+field('clear-effect').addEventListener('click',() => { const layer = selected(); if (layer) edit(() => { layer.effect = null; }); });
 
 for (const button of editor.querySelectorAll('[data-motion-kind]')) {
   button.addEventListener('click',() => { kind = button.dataset.motionKind; field('search').value = ''; renderEffects(); });
@@ -673,14 +690,14 @@ field('strength').addEventListener('input',() => {
   field('strength-value').value = field('strength').value + '%';
   updateRange(field('strength'));
 });
-for (const name of ['tint',...finishNames]) {
+for (const name of ['tint','glowTint',...finishNames]) {
   const control = field(name);
-  const isTint = name === 'tint';
+  const isTint = name === 'tint' || name === 'glowTint';
   control.addEventListener('change',()=>{
     const layer = selected();
     if (layer?.type !== 'text') return;
     const previous = layer.finish ?? emptyFinish;
-    const value = isTint ? hexColor(control.value,previous.tint) : Number(control.value);
+    const value = isTint ? hexColor(control.value,previous[name] ?? previous.tint) : Number(control.value);
     if (previous[name] === value) return;
     edit(()=>{ layer.finish = { ...previous,[name]:value }; });
   });
@@ -863,7 +880,7 @@ async function exportComposition(format) {
   grid.inert = true;
   editor.querySelector('.composition-tools').inert = true;
   try {
-    const rendering = await import('./motion-render.mjs?v=3');
+    const rendering = await import('./motion-render.mjs?v=5');
     const result = await rendering.renderComposition(project,assets,format,time,controller.signal,
       fraction => { field('render-meter').value = fraction; });
     saveBlob(result.blob,'mii-composition.' + result.extension);

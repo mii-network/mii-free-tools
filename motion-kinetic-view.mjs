@@ -1,6 +1,6 @@
-import { kineticFrame,layoutForText } from './motion-kinetic.mjs?v=1';
-import { textShadows,glowShadows } from './motion-looks.mjs?v=2';
-import { treatments } from './motion-presets.mjs?v=4';
+import { kineticFrame,layoutForText,matteCSS,matteInsets } from './motion-kinetic.mjs?v=3';
+import { textShadows } from './motion-looks.mjs?v=3';
+import { treatments } from './motion-presets.mjs?v=6';
 
 function makeSpan(className,text) {
   const span=document.createElement('span');
@@ -52,14 +52,13 @@ export function updateTextLayer(display,layer,text,profile,style,dimensions,meas
 
   display.kinetic={
     units,spec,
-    shadow:layer.finish ? textShadows({...layer.finish,glow:0}) : '',
-    glow:layer.finish?.glow ?? 0,tint:layer.finish?.tint,
+    shadow:textShadows(layer.finish),
   };
 }
 
 export function paintTextLayer(display,layer,time) {
   if(!display.kinetic) return;
-  const {units,spec,shadow,glow,tint}=display.kinetic;
+  const {units,spec,shadow}=display.kinetic;
   const t=(time-layer.start)/(layer.end-layer.start);
   const count=units.length;
   for(let i=0;i<count;i++) {
@@ -68,11 +67,9 @@ export function paintTextLayer(display,layer,time) {
     unit.style.transform='translate(-50%,-50%) translate('+p.x.toFixed(4)+'em,'+p.y.toFixed(4)+
       'em) rotate('+p.rotation.toFixed(3)+'deg) scale('+p.sx.toFixed(4)+','+p.sy.toFixed(4)+')';
     unit.style.opacity=p.opacity.toFixed(4);
-    const crop=(p.crop*100).toFixed(2)+'%';
-    unit.style.clipPath=p.crop>.002 ? (p.swipe>0 ? 'inset('+crop+' -52% -25% -52%)' : 'inset(-25% -52% '+crop+' -52%)') : '';
+    unit.style.clipPath=matteCSS(matteInsets(spec,p));
     letter.style.filter=p.blur>.004 ? 'blur('+p.blur.toFixed(4)+'em)' : '';
-    const bloom=glow && glowShadows(tint,glow,p.bloom);
-    letter.style.textShadow=bloom ? (shadow ? shadow+','+bloom : bloom) : shadow;
+    letter.style.textShadow=shadow;
     warm.style.opacity=cool.style.opacity=(p.split>.002 ? p.bloom*.81 : 0).toFixed(3);
     warm.style.transform='translateX('+p.split.toFixed(3)+'em)';
     cool.style.transform='translateX('+(-p.split).toFixed(3)+'em)';
