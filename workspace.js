@@ -9,6 +9,12 @@ const pages = {
     view: () => import('./photo-view.js?v=1'),
     engine: () => import('./lab.js?v=6'),
   },
+  text: {
+    root: document.getElementById('motion-editor'),
+    title: 'MII MOTION LAB · MII NETWORK',
+    view: () => import('./motion-view.js?v=2'),
+    engine: () => import('./motion-lab.js?v=2'),
+  },
   video: {
     root: document.getElementById('video-editor'),
     title: 'MII VIDEO CC · MII NETWORK',
@@ -92,6 +98,7 @@ async function show(mode, link) {
     const previous = pages[activeMode];
     previous.scroll = window.scrollY;
     previous.module.leaveVideoEditor?.();
+    previous.module.leaveEditor?.();
     previous.root.hidden = true;
   }
   if (link) history.pushState(null, '', link.href);
@@ -99,6 +106,7 @@ async function show(mode, link) {
   document.body.dataset.editor = mode;
   document.title = page.title;
   page.root.hidden = false;
+  page.module.enterEditor?.();
   status.textContent = '';
   for (const option of links) {
     if (option.dataset.labMode === mode) option.setAttribute('aria-current', 'page');
@@ -119,12 +127,17 @@ for (const link of links) {
 
 history.scrollRestoration = 'manual';
 window.addEventListener('popstate', () => {
-  void show(location.pathname.endsWith('/video.html') ? 'video' : 'photo');
+  const pageName = location.pathname.split('/').at(-1);
+  const link = links.find((option) => option.getAttribute('href') === pageName);
+  void show(link?.dataset.labMode ?? 'photo');
 });
 
 const initialMode = document.body.dataset.editor;
 void show(initialMode).then(() => {
-  const warmOtherEditor = () => { void prepare(initialMode === 'photo' ? 'video' : 'photo').catch(() => {}); };
+  if (initialMode === 'text') return;
+  const warmOtherEditor = () => {
+    if (activeMode === initialMode) void prepare(initialMode === 'photo' ? 'video' : 'photo').catch(() => {});
+  };
   if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmOtherEditor);
   else window.setTimeout(warmOtherEditor, 600);
 });

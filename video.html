@@ -10,9 +10,11 @@
   <link rel="stylesheet" href="fonts.css?v=1">
   <link rel="stylesheet" href="lab.css?v=6">
   <link rel="stylesheet" href="video.css?v=8">
+  <link rel="stylesheet" href="workspace-ui.css?v=2">
+  <link rel="stylesheet" href="motion-editor.css?v=1">
   <script src="layout.js?v=1" defer></script>
   <script src="grade.js?v=2" defer></script>
-  <script type="module" src="workspace.js?v=1"></script>
+  <script type="module" src="workspace.js?v=3"></script>
 </head>
 <body data-editor="video">
   <header class="topbar lab-workspace-nav">
@@ -20,6 +22,7 @@
     <nav class="lab-modes" aria-label="Editors">
       <a class="back" href="index.html" data-lab-mode="photo">PHOTO LAB</a>
       <a class="back" href="video.html" data-lab-mode="video" aria-current="page">VIDEO CC</a>
+      <a class="back" href="text.html" data-lab-mode="text">MOTION LAB</a>
     </nav>
     <button type="button" class="lab-privacy-button" id="lab-privacy-open" aria-haspopup="dialog">PRIVACY</button>
   </header>
@@ -27,6 +30,7 @@
     <p id="lab-workspace-status" class="lab-workspace-status" role="status"></p>
     <section id="photo-editor" aria-label="MII Photo Lab" hidden></section>
     <section id="video-editor" class="video-cc-page" aria-label="MII Video CC" hidden></section>
+    <section id="motion-editor" aria-label="MII Motion Lab" hidden></section>
   </main>
   <dialog class="lab-privacy" id="lab-privacy" aria-labelledby="lab-privacy-title" aria-describedby="lab-privacy-summary">
     <span class="lab-shield" aria-hidden="true">
