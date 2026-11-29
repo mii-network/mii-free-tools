@@ -1,10 +1,10 @@
 export default `
 <section class="composition" aria-label="Motion editor">
   <header class="composition-top">
-    <h1>MII Motion Lab</h1>
+    <div class="composition-title"><span class="composition-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h16v2M12 5v14M8 19h8"/></svg></span><h1>MII Motion Lab</h1></div>
     <div class="composition-tools">
       <button type="button" id="motion-add-text" title="Add text layer"><span aria-hidden="true">＋</span> Text</button>
-      <button type="button" id="motion-use-media" title="Add image or video layers"><span aria-hidden="true">＋</span> Media</button>
+      <button type="button" id="motion-use-media" title="Add image or video layers"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 12h8m-4-4v8"/></svg><span>Media</span></button>
       <input id="motion-media-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple hidden>
       <button type="button" id="motion-undo" title="Undo" aria-label="Undo">↶</button>
       <button type="button" id="motion-redo" title="Redo" aria-label="Redo">↷</button>
@@ -49,7 +49,7 @@ export default `
       <header>
         <h2>Composition</h2>
         <div class="viewer-actions">
-          <button type="button" id="motion-edit-canvas">Edit text</button>
+          <button type="button" id="motion-edit-canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 6 5 5M4 20l5-1 11-11-4-4L5 15l-1 5Z"/></svg><span>Edit text</span></button>
           <select id="motion-ratio" aria-label="Composition aspect ratio">
             <option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option>
           </select>
