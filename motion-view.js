@@ -38,11 +38,11 @@ export default `
       <label class="effects-search"><input type="search" id="motion-search" placeholder="Find an effect" aria-label="Find an effect" autocomplete="off"></label>
       <div class="effects-list" id="motion-presets" role="group" aria-label="Motion presets"></div>
       <div class="effects-variation">
-        <label>Variation <select id="motion-treatment"></select></label>
-        <label>Intensity <output id="motion-strength-value" for="motion-strength"></output>
+        <label>Variation <select hidden data-picker-label="Variation" id="motion-treatment"></select></label>
+        <label><span class="effects-intensity-label">Intensity <output id="motion-strength-value" for="motion-strength"></output></span>
           <input id="motion-strength" type="range" min="15" max="150" value="100">
         </label>
-        <button type="button" id="motion-clear-effect">Remove effect</button>
+        <button type="button" id="motion-clear-effect" aria-label="Clear preset">Clear</button>
       </div>
     </aside>
     <section class="composition-panel composition-viewer" aria-label="Composition preview">
@@ -50,7 +50,7 @@ export default `
         <h2>Composition</h2>
         <div class="viewer-actions">
           <button type="button" id="motion-edit-canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 6 5 5M4 20l5-1 11-11-4-4L5 15l-1 5Z"/></svg><span>Edit text</span></button>
-          <select id="motion-ratio" aria-label="Composition aspect ratio">
+          <select hidden data-picker-label="Aspect ratio" id="motion-ratio" aria-label="Composition aspect ratio">
             <option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option>
           </select>
         </div>
@@ -74,9 +74,23 @@ export default `
         <fieldset id="motion-type-controls">
           <legend>Text</legend>
           <label class="inspector-full">Content <textarea id="motion-word" rows="2" maxlength="180" spellcheck="false"></textarea></label>
-          <label>Typeface <select id="motion-font"></select></label>
-          <label>Color <input id="motion-color" type="color"></label>
+          <label>Typeface <select hidden data-picker-label="Typeface" id="motion-font"></select></label>
+          <label>Color <input hidden data-paint-label="Text color" id="motion-color" type="text" value="#fff4f1"></label>
           <label class="inspector-full">Size <input id="motion-size" type="number" min="4" max="45" step="1" inputmode="numeric"></label>
+        </fieldset>
+        <fieldset id="motion-finish-controls" hidden>
+          <legend>Text effects</legend>
+          <label class="inspector-full">Effect color <input hidden type="text" id="motion-tint" data-paint-label="Effect color" value="#ff1757"></label>
+          <label class="inspector-full"><span class="effects-intensity-label">3D depth <output id="motion-depth-value" for="motion-depth"></output></span>
+            <input id="motion-depth" type="range" min="0" max="32" value="0"></label>
+          <label class="inspector-full"><span class="effects-intensity-label">Depth angle <output id="motion-angle-value" for="motion-angle"></output></span>
+            <input id="motion-angle" type="range" min="0" max="359" value="0"></label>
+          <label class="inspector-full"><span class="effects-intensity-label">Glow <output id="motion-glow-value" for="motion-glow"></output></span>
+            <input id="motion-glow" type="range" min="0" max="60" value="0"></label>
+          <label class="inspector-full"><span class="effects-intensity-label">Outline <output id="motion-outline-value" for="motion-outline"></output></span>
+            <input id="motion-outline" type="range" min="0" max="18" value="0"></label>
+          <label class="inspector-full"><span class="effects-intensity-label">Color split <output id="motion-echo-value" for="motion-echo"></output></span>
+            <input id="motion-echo" type="range" min="0" max="55" value="0"></label>
         </fieldset>
         <fieldset id="motion-transform-controls">
           <legend>Transform</legend>
@@ -85,7 +99,7 @@ export default `
           <label>Scale % <input id="motion-scale" type="number" min="1" max="500" step=".1" inputmode="decimal"></label>
           <label>Rotation ° <input id="motion-rotation" type="number" min="-720" max="720" step=".1" inputmode="decimal"></label>
           <label>Opacity % <input id="motion-opacity" type="number" min="0" max="100" step="1" inputmode="decimal"></label>
-          <label>Interpolation <select id="motion-easing"><option value="smooth">Smooth</option><option value="linear">Linear</option></select></label>
+          <label>Interpolation <select hidden data-picker-label="Interpolation" id="motion-easing"><option value="smooth">Smooth</option><option value="linear">Linear</option></select></label>
           <label class="inspector-check inspector-full"><input id="motion-blur" type="checkbox"> Motion blur</label>
         </fieldset>
         <fieldset id="motion-trim-controls">
@@ -96,7 +110,7 @@ export default `
         <fieldset>
           <legend>Composition</legend>
           <label>Length (s) <input id="motion-duration" type="number" min="1" max="60" value="3" step=".5" inputmode="decimal"></label>
-          <label>Frame rate <select id="motion-fps"><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+          <label>Frame rate <select hidden data-picker-label="Frame rate" id="motion-fps"><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
         </fieldset>
       </div>
     </section>
@@ -125,4 +139,15 @@ export default `
     </div>
   </div>
 </section>
+<dialog class="mii-picker" id="motion-picker" aria-labelledby="motion-picker-title">
+  <div class="mii-picker-panel">
+    <header><h2 id="motion-picker-title">Choose</h2><button type="button" class="mii-picker-close" aria-label="Close choices">×</button></header>
+    <div class="mii-picker-list"></div>
+    <form class="mii-picker-hex" hidden>
+      <label>Custom HEX <input type="text" placeholder="#FF1757" maxlength="7" autocomplete="off" spellcheck="false"></label>
+      <button type="submit">Apply</button>
+    </form>
+    <p class="mii-picker-message" role="status"></p>
+  </div>
+</dialog>
 `;

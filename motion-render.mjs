@@ -1,6 +1,7 @@
-import { formats } from './motion-presets.mjs?v=2';
-import { typeStyles } from './motion-export.mjs?v=2';
-import { activeAt, clamp, poseAt } from './motion-project.mjs?v=1';
+import { formats } from './motion-presets.mjs?v=3';
+import { typeStyles } from './motion-export.mjs?v=3';
+import { textLayers } from './motion-looks.mjs?v=1';
+import { activeAt, clamp, poseAt } from './motion-project.mjs?v=2';
 
 const sleepError = () => new Error('Media did not finish loading.');
 function eventOnce(target,event,signal) {
@@ -77,7 +78,23 @@ function draw(ctx, canvas, project, elements, time, blur) {
       ctx.textBaseline = 'middle';
       const lines = textLines(ctx,layer.text,width*.92);
       const spacing = size * 1.12;
-      lines.forEach((line,i) => ctx.fillText(line,0,(i-(lines.length-1)/2)*spacing));
+      const each = action => lines.forEach((line,i) => action(line, (i-(lines.length-1)/2)*spacing));
+      for (const pass of textLayers(layer.finish)) {
+        if (pass.role === 'outline') continue;
+        ctx.save();
+        ctx.globalAlpha *= pass.opacity;
+        ctx.fillStyle = pass.color;
+        if (pass.blur && 'filter' in ctx) ctx.filter = 'blur(' + pass.blur * size + 'px)';
+        each((line,y) => ctx.fillText(line,pass.x*size,y+pass.y*size));
+        ctx.restore();
+      }
+      if (layer.finish?.outline) {
+        ctx.strokeStyle = layer.finish.tint;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = layer.finish.outline * size / 100;
+        each((line,y) => ctx.strokeText(line,0,y));
+      }
+      each((line,y) => ctx.fillText(line,0,y));
     } else {
       const element = elements.get(layer.id);
       if (element && (element.tagName !== 'VIDEO' || element.readyState >= 2)) cover(ctx,element,width,height);

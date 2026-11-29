@@ -1,3 +1,5 @@
+import { textLooks } from './motion-looks.mjs?v=1';
+
 const text = [
   ['rise', 'Velvet Rise', 'A low lift with a long, soft settle.', [[0,0,.15,.93,.96,0,0],[.62,0,-.008,1.012,1.008,0,1],[1,0,0,1,1,0,1]]],
   ['drop', 'Soft Drop', 'Drops into place with a restrained rebound.', [[0,0,-.17,1.03,.95,0,0],[.63,0,.015,1.025,.97,0,1],[1,0,0,1,1,0,1]]],
@@ -59,6 +61,11 @@ export const catalog = Object.fromEntries(Object.entries({ text, zoom, shake }).
 ]));
 
 export const formats = { '9:16': [1080,1920], '16:9': [1920,1080], '1:1': [1080,1080] };
+const textBase = new Map(catalog.text.map(profile=>[profile.id,profile]));
+catalog.text.unshift(...textLooks.map(look=>({
+  ...textBase.get(look.motion),id:look.id,name:look.name,description:look.description,look,
+})));
+export const staticText = { id:'custom-fx', name:'Custom Text FX', kind:'text', source:[] };
 const still = [0,0,1,1,0,1];
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const ease = (u) => u * u * (3 - 2 * u);
@@ -74,6 +81,7 @@ function readKeys(rows, progress, interpolate) {
 }
 
 export function motionFrame(profile, t, treatment, strength) {
+  if (profile.id === staticText.id) return still;
   t = clamp(t, 0, 1);
   const amount = treatment.gain * strength;
   if (profile.kind === 'text') {

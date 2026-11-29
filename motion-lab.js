@@ -1,7 +1,9 @@
-import { catalog, formats, treatments } from './motion-presets.mjs?v=2';
-import { afterEffectsPreset, alightPreset, cssPreset, typeStyles } from './motion-export.mjs?v=2';
+import { catalog, formats, staticText, treatments } from './motion-presets.mjs?v=3';
+import { afterEffectsPreset, alightPreset, cssPreset, typeStyles } from './motion-export.mjs?v=3';
 import { activeAt, applyTransform, clamp, editLayerTiming, effectFor, frameTime,
-  keyframeIndex, newLayer, poseAt, setKey, transformAt } from './motion-project.mjs?v=1';
+  keyframeIndex, newLayer, poseAt, setKey, transformAt } from './motion-project.mjs?v=2';
+import { emptyFinish, textShadows, hexColor } from './motion-looks.mjs?v=1';
+import { installPickers } from './motion-picker.mjs?v=1';
 
 const editor = document.querySelector('#motion-editor');
 const field = (name) => editor.querySelector('#motion-' + name);
@@ -18,6 +20,8 @@ const history = [];
 const future = [];
 const resources = new Map();
 const displays = new Map();
+const finishNames = ['depth','angle','glow','outline','echo'];
+let updatePickers = () => {};
 const transformNames = ['x','y','scale','rotation','opacity'];
 let id = 1;
 let scene = { ratio:'16:9', length:3, fps:30, selected:1, layers:[newLayer(1,'text','残響',0,3)] };
@@ -122,6 +126,9 @@ function renderLayers() {
       element.style.fontWeight = typeStyles[layer.style].weight;
       element.style.color = layer.color;
       element.style.fontSize = layer.size + 'cqmin';
+      element.style.textShadow = textShadows(layer.finish);
+      element.style.webkitTextStroke = layer.finish?.outline ?
+        (layer.finish.outline / 100) + 'em ' + layer.finish.tint : '';
     }
   }
 }
@@ -167,6 +174,7 @@ function paint(precise = false) {
   }
   updateBounds();
   seek.value = Math.round(time * scene.fps);
+  updateRange(seek);
   const frame = Math.floor(time * scene.fps + .0001);
   const clock = [Math.floor(frame / scene.fps / 60),Math.floor(frame / scene.fps) % 60,frame % scene.fps]
     .map(v => String(v).padStart(2,'0')).join(':');
@@ -370,30 +378,48 @@ function inspectTransform() {
   field('out').value = fmt(layer.end);
 }
 
+function updateRange(input) {
+  const fraction = (Number(input.value)-Number(input.min)) / (Number(input.max)-Number(input.min));
+  input.style.setProperty('--range-fill',Math.max(0,Math.min(100,fraction*100))+'%');
+}
+function fillFinish(name,finish) {
+  const control = field(name);
+  control.value = finish[name];
+  field(name+'-value').value = control.value + (name === 'angle' ? '°' : '%');
+  updateRange(control);
+}
+
 function renderInspector() {
   const layer = selected();
   const effect = layer && effectFor(layer);
   field('inspector-name').textContent = layer ? labelOf(layer) : 'No layer selected';
   field('type-controls').hidden = layer?.type !== 'text';
+  field('finish-controls').hidden = layer?.type !== 'text';
   field('transform-controls').hidden = !layer;
   field('trim-controls').hidden = !layer;
   field('edit-canvas').disabled = layer?.type !== 'text';
-  for (const name of ['duplicate','delete','clear-effect','export-ae','export-am','copy','treatment','strength']) {
-    field(name).disabled = !layer || (['clear-effect','export-ae','export-am','copy','treatment','strength'].includes(name) && !effect);
-  }
+  const hasPreset = Boolean(effect || layer?.finish);
+  for (const name of ['duplicate','delete']) field(name).disabled = !layer;
+  for (const name of ['clear-effect','export-ae','export-am','copy']) field(name).disabled = !hasPreset;
+  for (const name of ['treatment','strength']) field(name).disabled = !effect;
   const index = scene.layers.indexOf(layer);
   field('forward').disabled = !layer || index === scene.layers.length - 1;
   field('backward').disabled = index < 1;
   field('treatment').value = String(layer?.treatment ?? 0);
   field('strength').value = Math.round((layer?.strength ?? 1)*100);
   field('strength-value').value = field('strength').value + '%';
-  if (!layer) return;
+  updateRange(field('strength'));
+  if (!layer) { updatePickers(); return; }
   field('word').value = layer.text;
   field('font').value = layer.style;
   field('color').value = layer.color;
+  const finish = layer.finish ?? emptyFinish;
+  field('tint').value = finish.tint;
+  for (const name of finishNames) fillFinish(name,finish);
   field('size').value = layer.size;
   field('easing').value = layer.easing;
   field('blur').checked = layer.blur;
+  updatePickers();
   inspectTransform();
 }
 
@@ -410,7 +436,7 @@ function renderEffects() {
   const list = field('presets');
   list.replaceChildren();
   const effects = catalog[kind];
-  field('count').textContent = effects.length * treatments.length + ' variants';
+  field('count').textContent = effects.length + ' presets';
   for (const option of editor.querySelectorAll('[data-motion-kind]')) {
     option.setAttribute('aria-pressed',String(option.dataset.motionKind === kind));
     option.disabled = layer?.type === 'media' && option.dataset.motionKind === 'text';
@@ -422,11 +448,23 @@ function renderEffects() {
     button.title = effect.description;
     button.disabled = !layer;
     button.setAttribute('aria-pressed',String(layer?.effect?.id === effect.id));
-    const icon = node('span','effect-icon',kind === 'text' ? 'Aa' : kind === 'zoom' ? '↗' : '≋');
+    const badge = effect.look?.finish.depth ? '3D' : effect.look ? 'FX' : 'Aa';
+    const icon = node('span','effect-icon',kind === 'text' ? badge : kind === 'zoom' ? '↗' : '≋');
+    if (effect.look) {
+      button.dataset.textLook = '';
+      icon.style.color = effect.look.face;
+      icon.style.backgroundColor = effect.look.finish.tint + '40';
+    }
     icon.setAttribute('aria-hidden','true');
     button.append(icon,node('span','effect-label',effect.name));
     button.addEventListener('click',() => {
-      edit(() => { layer.effect = { kind:effect.kind,id:effect.id }; });
+      edit(() => {
+        layer.effect = { kind:effect.kind,id:effect.id };
+        if (effect.look) {
+          layer.finish = { ...effect.look.finish };
+          layer.color = effect.look.face;
+        }
+      });
       if (!reduced.matches) play(layer);
       else seekTo(layer.start + (layer.end-layer.start)*.5);
     });
@@ -563,7 +601,7 @@ field('edit-canvas').addEventListener('click',beginInline);
 field('undo').addEventListener('click',() => travel(history,future));
 field('redo').addEventListener('click',() => travel(future,history));
 field('search').addEventListener('input',renderEffects);
-field('clear-effect').addEventListener('click',() => { const layer = selected(); if (layer) edit(() => { layer.effect = null; }); });
+field('clear-effect').addEventListener('click',() => { const layer = selected(); if (layer) edit(() => { layer.effect = null; layer.finish = null; }); });
 
 for (const button of editor.querySelectorAll('[data-motion-kind]')) {
   button.addEventListener('click',() => { kind = button.dataset.motionKind; field('search').value = ''; renderEffects(); });
@@ -630,7 +668,26 @@ for (const [name,prop,parse] of layerControls) {
     if (['treatment','strength'].includes(name) && !reduced.matches) play(layer);
   });
 }
-field('strength').addEventListener('input',() => { field('strength-value').value = field('strength').value + '%'; });
+field('strength').addEventListener('input',() => {
+  field('strength-value').value = field('strength').value + '%';
+  updateRange(field('strength'));
+});
+for (const name of ['tint',...finishNames]) {
+  const control = field(name);
+  const isTint = name === 'tint';
+  control.addEventListener('change',()=>{
+    const layer = selected();
+    if (layer?.type !== 'text') return;
+    const previous = layer.finish ?? emptyFinish;
+    const value = isTint ? hexColor(control.value,previous.tint) : Number(control.value);
+    if (previous[name] === value) return;
+    edit(()=>{ layer.finish = { ...previous,[name]:value }; });
+  });
+  if (!isTint) control.addEventListener('input',()=>{
+    field(name+'-value').value = control.value+(name === 'angle' ? '°' : '%');
+    updateRange(control);
+  });
+}
 field('word').addEventListener('input',() => {
   const element = displays.get(scene.selected)?.element;
   if (element) { element.textContent = field('word').value; updateBounds(); }
@@ -744,12 +801,12 @@ function saveBlob(blob,name) {
 
 function presetContext() {
   const layer = selected();
-  const profile = layer && effectFor(layer);
+  const profile = layer && (effectFor(layer) ?? (layer.finish ? staticText : null));
   if (!profile) return null;
   return [profile,{
     treatment:treatments[layer.treatment], duration:layer.end-layer.start,
     strength:layer.strength, blur:layer.blur, text:layer.text, style:layer.style, size:layer.size, color:layer.color,
-    ratio:scene.ratio,fps:scene.fps,
+    ratio:scene.ratio,fps:scene.fps,isText:layer.type === 'text',finish:layer.finish,
   }];
 }
 
@@ -802,7 +859,7 @@ async function exportComposition(format) {
   grid.inert = true;
   editor.querySelector('.composition-tools').inert = true;
   try {
-    const rendering = await import('./motion-render.mjs?v=1');
+    const rendering = await import('./motion-render.mjs?v=2');
     const result = await rendering.renderComposition(project,assets,format,time,controller.signal,
       fraction => { field('render-meter').value = fraction; });
     saveBlob(result.blob,'mii-composition.' + result.extension);
@@ -830,6 +887,7 @@ document.addEventListener('keydown',(event) => {
 
 setSelect(field('treatment'),treatments.map((option,i) => [i,option.name]));
 setSelect(field('font'),Object.entries(typeStyles).map(([value,style]) => [value,style.name]));
+updatePickers = installPickers(editor);
 bindInline();
 new ResizeObserver(() => { if (!editor.hidden) paint(); }).observe(stage);
 document.addEventListener('visibilitychange',() => {
@@ -839,5 +897,5 @@ window.addEventListener('pagehide',() => { if (playing) stop(); renderController
 refresh();
 
 export function enterEditor() { paint(true); }
-export function leaveEditor() { stop(); finishInline(); renderController?.abort(); }
+export function leaveEditor() { stop(); finishInline(); field('picker').close(); renderController?.abort(); }
 
