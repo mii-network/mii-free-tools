@@ -1,0 +1,190 @@
+'use strict';
+
+const signatureCollections = {
+  'MII Signature': {
+    'Foxrail Victory Red': masterLook({
+      primary: { contrast: 24, blacks: -14, highlights: -13, saturation: -28 },
+      curve: [-27, -7, -10], zones: [-13, 0, 5], mid: [210, 6], key: [3, 26, -8, 57, 6],
+      luma: [-63, -9, -56], print: [29, 3, 24], split: [216, 14, 21, 8], optics: [37, 7, 18, 8, 13],
+      hues: [['R', -6, 74, 7], ['Y', -6, -51, -6], ['G', 0, -69, -5], ['C', 2, -76, -5], ['B', 5, -68, -6], ['M', -6, -55, -2]],
+    }),
+    'M Blue Verdict': masterLook({
+      primary: { exposure: 2, contrast: -16, shadows: 21, saturation: -22, temperature: -10, tint: 5 },
+      curve: [31, 9, -28], zones: [15, 3, -4], mid: [225, 15], key: [221, 39, -9, 44, 4],
+      luma: [-18, -3, -67], print: [-18, -22, 57], split: [222, 28, 194, 14], optics: [11, 28, 0, 8, 5],
+      hues: [['R', 3, -23, 10], ['Y', -7, -62, 11], ['G', 9, -49, 12], ['C', 12, 24, 6], ['B', -14, 41, 9]],
+    }),
+    'R Mercury Eclipse': masterLook({
+      primary: { exposure: -3, contrast: 14, saturation: -62, tint: 6, highlights: -10 },
+      curve: [-17, -13, 18], zones: [7, -13, 9], mid: [244, 12], key: [343, 45, 10, 39, 12],
+      luma: [-41, -17, -75], print: [37, -8, 30], split: [271, 39, 205, 21], optics: [33, 6, 13, 20, 36],
+      hues: [['R', -13, 24, 5], ['C', -10, -29, -6], ['B', 5, 18, -9], ['M', -13, 10, 8]],
+    }),
+    'Arcamisse Spring Panel': masterLook({
+      primary: { exposure: 2, contrast: -10, blacks: 13, saturation: 18, temperature: 6 },
+      curve: [19, 16, -21], zones: [4, 8, -6], mid: [82, 18], key: [113, 32, -23, 39, 12],
+      luma: [-22, 18, -42], print: [-22, 15, 55], split: [189, 10, 59, 23], optics: [13, 32, 3, 9, 4],
+      hues: [['G', -17, 30, 15], ['B', -12, 15, 12], ['Y', 6, -9, 9], ['R', 7, -23, 5]],
+    }),
+    'Elyne Lavender Archive': masterLook({
+      primary: { contrast: -18, blacks: 17, saturation: -20, tint: 19, fade: 13 },
+      curve: [32, 2, -28], zones: [12, 7, -8], mid: [284, 28], key: [291, 55, 11, 27, 15],
+      luma: [-34, 7, -59], print: [-25, -27, 48], split: [258, 28, 323, 25], optics: [5, 41, 9, 28, 12, 42, 83],
+      hues: [['B', 24, 25, 8], ['G', 16, -55, 4], ['Y', -8, -43, 7], ['M', -11, 23, 10]],
+    }),
+    'Veyracta Emergency Lamp': masterLook({
+      primary: { exposure: -4, contrast: 19, whites: 15, saturation: -23, temperature: 14 },
+      curve: [-34, -16, 20], zones: [-12, -10, 10], mid: [21, 29], key: [41, 40, -20, 55, 5],
+      luma: [-54, -25, 22], print: [33, 24, 35], split: [169, 13, 14, 53], optics: [26, 30, 58, 18, 34],
+      hues: [['Y', -25, 38, 13], ['R', 8, 23, 0], ['C', 12, -42, -7], ['G', -20, -49, -5]],
+    }),
+    'Chronos White Gold': masterLook({
+      primary: { exposure: 3, contrast: 9, saturation: -30, temperature: 8, whites: 14 },
+      curve: [-23, 16, -36], zones: [-8, 8, -9], mid: [46, 22], key: [50, 30, -16, 53, 14],
+      luma: [-53, 15, -72], print: [20, 18, 70], split: [231, 12, 56, 33], optics: [16, 43, 31, 11, 11],
+      hues: [['Y', -14, 34, 15], ['B', 4, -55, -6], ['G', -20, -47, -8], ['R', 9, -9, 5]],
+    }),
+    'Crimson Snowfall': masterLook({
+      primary: { exposure: 2, contrast: 3, shadows: 21, highlights: -16, saturation: -41, temperature: -12 },
+      curve: [12, 9, -33], zones: [7, 4, -6], mid: [193, 14], key: [3, 35, -4, 54, 7],
+      luma: [-14, 4, -80], print: [4, -9, 46], split: [203, 32, 202, 17], optics: [18, 24, 19, 13, 8],
+      hues: [['R', -8, 53, 12], ['Y', -12, -47, 9], ['C', -7, -20, 13], ['B', -12, -12, 9]],
+    }),
+    'Dojo Rice Paper': masterLook({
+      primary: { contrast: 13, blacks: -13, saturation: -47, temperature: 8, highlights: -21 },
+      curve: [-17, 7, -24], zones: [-3, 5, -7], mid: [39, 9], key: [28, 30, -3, 8, 15],
+      luma: [-68, -27, -37], print: [17, 21, 44], split: [194, 7, 49, 16], optics: [33, 9, 5, 34, 11, 53, 77],
+      hues: [['R', 4, 10, 9], ['Y', -8, -20, 5], ['G', 0, -64, -7], ['B', 6, -58, -2]],
+    }),
+    'MR FOX Black Cherry': masterLook({
+      primary: { exposure: -4, contrast: 20, saturation: 5, tint: 19, highlights: -16 },
+      curve: [-31, -16, -16], zones: [-11, -10, 2], mid: [335, 33], key: [341, 40, -20, 26, 10],
+      luma: [-25, 9, -45], print: [33, -16, 45], split: [294, 37, 355, 31], optics: [29, 22, 32, 13, 32],
+      hues: [['R', -20, 34, -4], ['M', 20, 31, 5], ['Y', -24, -39, -8], ['G', 12, -58, -10]],
+    }),
+  },
+  'Alt Process': {
+    'Cyanotype Bath': masterLook({
+      primary: { saturation: -100, contrast: 18, shadows: 5, whites: 9 },
+      curve: [-26, 3, -11], zones: [-5, -3, 6], mid: [210, 70], key: [30, 35, 0, 0, 0],
+      luma: [0, 0, 0], print: [30, 0, 8], split: [218, 60, 195, 35], optics: [13, 5, 0, 44, 9, 44, 76],
+      hues: [],
+    }),
+    'Sepia Contact Sheet': masterLook({
+      primary: { saturation: -100, contrast: 11, blacks: 21, highlights: -27, fade: 14 },
+      curve: [26, 11, -22], zones: [7, 7, -8], mid: [27, 65], key: [30, 35, 0, 0, 0],
+      luma: [0, 0, 0], print: [10, 0, 8], split: [18, 33, 46, 32], optics: [7, 20, 14, 55, 20, 49, 63],
+      hues: [],
+    }),
+    'Infrared Orchid': masterLook({
+      primary: { exposure: 2, contrast: 14, saturation: 7, highlights: -21 },
+      curve: [9, 10, -24], zones: [-5, 7, -4], mid: [316, 15], key: [320, 51, 11, 29, 16],
+      luma: [-18, 15, -34], print: [13, -11, 37], split: [241, 20, 329, 29], optics: [17, 26, 19, 14, 11],
+      hues: [['G', -146, 55, 19], ['Y', -78, 8, 13], ['C', -3, -52, 4], ['B', 6, -15, -9], ['R', 3, -16, 4]],
+    }),
+    'Orthochrome Hard Silver': masterLook({
+      primary: { contrast: 29, blacks: -8, highlights: -8, whites: 17 },
+      curve: [-29, 9, -13], zones: [-12, 2, 6], mid: [36, 0], key: [8, 37, 0, 0, -20],
+      luma: [-100, -100, -100], print: [37, 0, 0], split: [212, 0, 38, 0], optics: [45, 10, 0, 24, 24, 28, 88],
+      hues: [['R', 0, 0, -46], ['Y', 0, 0, -17], ['G', 0, 0, 5], ['C', 0, 0, 28], ['B', 0, 0, 49]],
+    }),
+    'Mint Reversal Slide': masterLook({
+      primary: { exposure: 2, contrast: 12, saturation: 34, temperature: -15, tint: -13 },
+      curve: [-17, 8, -15], zones: [-3, 4, -5], mid: [166, 19], key: [175, 48, -16, 34, 13],
+      luma: [-31, 12, -21], print: [26, -9, 51], split: [220, 22, 151, 12], optics: [15, 14, 11, 32, 14],
+      hues: [['G', 23, 27, 9], ['C', -22, 31, 15], ['Y', 8, -24, 3], ['R', 6, -36, 2]],
+    }),
+    'Overexposed Instant Print': masterLook({
+      primary: { exposure: 5, contrast: -28, blacks: 26, shadows: 32, highlights: -35, saturation: -24, fade: 8 },
+      curve: [24, 21, -38], zones: [12, 10, -7], mid: [41, 18], key: [24, 37, 5, -24, 14],
+      luma: [-37, -26, -67], print: [-31, 24, 62], split: [193, 26, 43, 24], optics: [3, 53, 14, 39, 7, 65, 68],
+      hues: [['R', 9, -24, 12], ['B', -13, -43, 15], ['G', -18, -45, 11]],
+    }),
+    'Cross Process Violet': masterLook({
+      primary: { contrast: 23, blacks: -8, saturation: 18, temperature: -9, tint: 13 },
+      curve: [-14, -10, -30], zones: [-2, 7, -10], mid: [292, 39], key: [59, 37, -13, 31, 14],
+      luma: [-34, 3, -26], print: [37, 42, 57], split: [272, 61, 77, 41], optics: [22, 27, 23, 30, 17, 44, 68],
+      hues: [['B', 33, 29, -7], ['M', -15, 28, 11], ['Y', 11, 23, 10], ['G', -26, -24, -7]],
+    }),
+    'Antique Nickel': masterLook({
+      primary: { saturation: -86, contrast: 16, blacks: 9, exposure: -2, temperature: 4 },
+      curve: [15, -11, 15], zones: [9, -6, 6], mid: [67, 23], key: [59, 45, -4, 19, 7],
+      luma: [-62, -40, -75], print: [23, -4, 19], split: [160, 32, 44, 17], optics: [31, 11, 0, 45, 33, 44, 73],
+      hues: [['R', 0, 3, 0], ['Y', 0, 20, 9], ['B', 8, -17, -10]],
+    }),
+    'Maroon Dye Transfer': masterLook({
+      primary: { exposure: -1, contrast: 32, blacks: -14, saturation: 14, temperature: 7, tint: 12 },
+      curve: [-31, -7, -31], zones: [-11, 3, -6], mid: [346, 35], key: [12, 29, -17, 40, -7],
+      luma: [-7, 25, -34], print: [40, 34, 48], split: [241, 34, 36, 28], optics: [16, 26, 37, 34, 14],
+      hues: [['R', -12, 38, -10], ['M', 19, 20, -5], ['Y', -15, -33, -2], ['B', 8, -20, -4]],
+    }),
+    'Lemon Duotone': masterLook({
+      primary: { saturation: -100, exposure: 2, contrast: 20, blacks: -15, whites: 23 },
+      curve: [-19, 11, -22], zones: [-4, 3, 4], mid: [58, 72], key: [56, 35, 0, 0, 0],
+      luma: [0, 0, 0], print: [30, 4, 4], split: [191, 11, 58, 63], optics: [19, 24, 0, 6, 10],
+      hues: [],
+    }),
+  },
+  'Scene Studies': {
+    'CRT Phosphor': masterLook({
+      primary: { exposure: -4, contrast: 32, saturation: -100, blacks: -15, whites: 10 },
+      curve: [-30, -5, 11], zones: [-10, -1, 11], mid: [117, 79], key: [30, 35, 0, 0, 0],
+      luma: [0, 0, 0], print: [27, 0, 4], split: [151, 40, 109, 68], optics: [51, 40, 0, 39, 39, 31, 71],
+      hues: [],
+    }),
+    'Pool Tiles at Dawn': masterLook({
+      primary: { exposure: 1, contrast: -7, saturation: 10, temperature: -29, tint: -10, blacks: 17 },
+      curve: [23, 12, -18], zones: [10, 6, -5], mid: [171, 33], key: [179, 55, -18, 34, 12],
+      luma: [-33, 20, -19], print: [-14, -21, 50], split: [219, 18, 162, 31], optics: [7, 35, 0, 6, 7],
+      hues: [['C', -21, 41, 14], ['B', -31, 24, 5], ['R', 3, -42, 11], ['Y', -12, -30, 14]],
+    }),
+    'Blue Hour Safehouse': masterLook({
+      primary: { exposure: -8, contrast: 11, saturation: -23, temperature: -15, tint: 8 },
+      curve: [-13, -25, 13], zones: [-4, -16, 15], mid: [230, 32], key: [30, 40, -5, 48, 15],
+      luma: [-40, 15, -16], print: [28, -12, 43], split: [225, 52, 33, 30], optics: [17, 24, 25, 21, 37],
+      hues: [['B', 6, 41, -5], ['C', 20, 29, 0], ['Y', -20, 34, 14], ['G', 11, -46, -10]],
+    }),
+    'Desert Rose Overcast': masterLook({
+      primary: { exposure: 2, contrast: -8, highlights: -17, saturation: -27, temperature: 19, tint: 18 },
+      curve: [13, 11, -31], zones: [10, 4, -3], mid: [339, 23], key: [34, 37, -25, 21, 14],
+      luma: [-28, -7, -45], print: [-9, 29, 58], split: [286, 17, 25, 31], optics: [13, 24, 10, 17, 10],
+      hues: [['Y', -20, -9, 11], ['R', 4, 12, 13], ['G', -26, -57, 0], ['B', 14, -35, 11]],
+    }),
+    'Aurora Ice Road': masterLook({
+      primary: { exposure: -1, contrast: 16, saturation: 29, temperature: -21, highlights: -19 },
+      curve: [-17, -5, -27], zones: [-5, 3, -3], mid: [157, 24], key: [165, 51, -20, 29, 13],
+      luma: [-31, 24, -11], print: [16, -22, 50], split: [263, 42, 170, 33], optics: [25, 37, 6, 14, 25],
+      hues: [['G', 34, 41, 18], ['C', -21, 26, 8], ['B', 18, 15, -9], ['M', -15, 21, 9]],
+    }),
+    'Kung Fu Lobby Amber': masterLook({
+      primary: { exposure: -2, contrast: 25, saturation: 9, temperature: 29, tint: -3 },
+      curve: [-27, -12, -22], zones: [-10, 0, -2], mid: [33, 41], key: [46, 53, -15, 49, 9],
+      luma: [-52, 22, -40], print: [40, 38, 29], split: [178, 26, 42, 49], optics: [34, 17, 37, 12, 25],
+      hues: [['R', 10, 18, 1], ['Y', -19, 47, 6], ['G', -32, -36, -12], ['B', -23, -52, -6]],
+    }),
+    'Limelight Runway': masterLook({
+      primary: { exposure: 1, contrast: 26, blacks: -9, saturation: -28, tint: -23 },
+      curve: [-24, 5, -33], zones: [-9, 5, -8], mid: [87, 34], key: [96, 53, -24, 49, 15],
+      luma: [-45, 8, -22], print: [32, 18, 42], split: [127, 36, 75, 43], optics: [25, 26, 3, 13, 32],
+      hues: [['Y', 18, 44, 12], ['G', -23, 53, 14], ['R', 4, -27, 1], ['B', 15, -57, -11]],
+    }),
+    'Peach Stage Flash': masterLook({
+      primary: { exposure: 4, contrast: -17, shadows: 11, saturation: 13, temperature: 13, tint: 8 },
+      curve: [17, 18, -21], zones: [9, 8, -6], mid: [15, 32], key: [23, 42, -8, 35, 11],
+      luma: [-42, 20, -59], print: [-22, 16, 57], split: [289, 19, 25, 28], optics: [7, 55, 19, 7, 6],
+      hues: [['R', 11, 25, 12], ['Y', -20, -30, -4], ['C', 19, -36, 12], ['M', 13, 13, 11]],
+    }),
+    'Deep Sea Worklight': masterLook({
+      primary: { exposure: -6, contrast: 14, saturation: -13, temperature: -27, tint: -15 },
+      curve: [-18, -15, 13], zones: [-13, -15, 10], mid: [174, 42], key: [195, 48, -23, 36, 15],
+      luma: [-40, 22, -3], print: [32, -15, 43], split: [215, 42, 148, 32], optics: [26, 35, 10, 18, 39],
+      hues: [['C', -17, 42, 12], ['B', -23, 24, -5], ['G', 25, -13, -5], ['R', -9, -58, -15]],
+    }),
+    'White Void Editorial': masterLook({
+      primary: { exposure: 5, contrast: 6, shadows: 34, highlights: -28, saturation: -72, temperature: -3 },
+      curve: [-11, 25, -42], zones: [-5, 15, -7], mid: [214, 7], key: [37, 24, -7, -20, 16],
+      luma: [-65, -50, -85], print: [10, -5, 44], split: [222, 15, 205, 5], optics: [31, 26, 0, 5, 0],
+      hues: [['Y', -7, -38, 15], ['R', 4, -25, 12], ['B', 4, -57, 6], ['G', -5, -55, 10]],
+    }),
+  },
+};

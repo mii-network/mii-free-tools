@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10030b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src data:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; worker-src 'none'">
+  <title>MII PHOTO LAB · MII NETWORK</title>
+  <link rel="icon" href="lab-icon.svg?v=1" type="image/svg+xml">
+  <link rel="stylesheet" href="fonts.css?v=1">
+  <link rel="stylesheet" href="lab.css?v=6">
+  <link rel="stylesheet" href="video.css?v=8">
+  <script src="layout.js?v=1" defer></script>
+  <script src="grade.js?v=2" defer></script>
+  <script type="module" src="workspace.js?v=1"></script>
+</head>
+<body data-editor="photo">
+  <header class="topbar lab-workspace-nav">
+    <a class="back" href="/">← MII NETWORK</a>
+    <nav class="lab-modes" aria-label="Editors">
+      <a class="back" href="index.html" data-lab-mode="photo" aria-current="page">PHOTO LAB</a>
+      <a class="back" href="video.html" data-lab-mode="video">VIDEO CC</a>
+    </nav>
+    <button type="button" class="lab-privacy-button" id="lab-privacy-open" aria-haspopup="dialog">PRIVACY</button>
+  </header>
+  <main>
+    <p id="lab-workspace-status" class="lab-workspace-status" role="status"></p>
+    <section id="photo-editor" aria-label="MII Photo Lab" hidden></section>
+    <section id="video-editor" class="video-cc-page" aria-label="MII Video CC" hidden></section>
+  </main>
+  <dialog class="lab-privacy" id="lab-privacy" aria-labelledby="lab-privacy-title" aria-describedby="lab-privacy-summary">
+    <span class="lab-shield" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none" focusable="false">
+        <path d="M16 3.5 26 7.5v7.2c0 6.4-4.1 11.1-10 14-5.9-2.9-10-7.6-10-14V7.5L16 3.5Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="m11.7 16 2.9 2.9 5.7-5.7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <h2 id="lab-privacy-title" tabindex="-1" autofocus>ON-DEVICE PRIVACY</h2>
+    <p id="lab-privacy-summary">EDIT AND EXPORT ON YOUR DEVICE. MII NEVER UPLOADS OR STORES YOUR MEDIA.</p>
+    <button type="button" id="lab-privacy-close">GOT IT</button>
+  </dialog>
+</body>
+</html>
