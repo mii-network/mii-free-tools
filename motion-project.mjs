@@ -1,4 +1,4 @@
-import { catalog, motionFrame, treatments } from './motion-presets.mjs?v=3';
+import { catalog, motionFrame, treatments } from './motion-presets.mjs?v=4';
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const defaultTransform = () => ({ x: 0, y: 0, scale: 100, rotation: 0, opacity: 100 });

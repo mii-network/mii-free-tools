@@ -86,7 +86,7 @@ export default `
           <label class="inspector-full"><span class="effects-intensity-label">Depth angle <output id="motion-angle-value" for="motion-angle"></output></span>
             <input id="motion-angle" type="range" min="0" max="359" value="0"></label>
           <label class="inspector-full"><span class="effects-intensity-label">Glow <output id="motion-glow-value" for="motion-glow"></output></span>
-            <input id="motion-glow" type="range" min="0" max="60" value="0"></label>
+            <input id="motion-glow" type="range" min="0" max="80" value="0"></label>
           <label class="inspector-full"><span class="effects-intensity-label">Outline <output id="motion-outline-value" for="motion-outline"></output></span>
             <input id="motion-outline" type="range" min="0" max="18" value="0"></label>
           <label class="inspector-full"><span class="effects-intensity-label">Color split <output id="motion-echo-value" for="motion-echo"></output></span>

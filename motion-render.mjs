@@ -1,7 +1,8 @@
-import { formats } from './motion-presets.mjs?v=3';
-import { typeStyles } from './motion-export.mjs?v=3';
-import { textLayers } from './motion-looks.mjs?v=1';
-import { activeAt, clamp, poseAt } from './motion-project.mjs?v=2';
+import { formats,treatments } from './motion-presets.mjs?v=4';
+import { typeStyles } from './motion-export.mjs?v=4';
+import { textLayers } from './motion-looks.mjs?v=2';
+import { kineticFrame,layoutForText } from './motion-kinetic.mjs?v=1';
+import { activeAt, clamp,effectFor, poseAt } from './motion-project.mjs?v=3';
 
 const sleepError = () => new Error('Media did not finish loading.');
 function eventOnce(target,event,signal) {
@@ -55,6 +56,69 @@ function textLines(context,value,maxWidth) {
   return result;
 }
 
+function drawTextLook(ctx,layer,text,size,y,bloom=0) {
+  for (const pass of textLayers(layer.finish)) {
+    if(pass.role==='outline') continue;
+    ctx.save();
+    ctx.globalAlpha*=pass.opacity;
+    ctx.fillStyle=pass.color;
+    if(pass.role==='glow') {
+      ctx.shadowColor=pass.color;
+      ctx.shadowBlur=Math.max(1,size*(pass.blur+.23*bloom));
+      if ('filter' in ctx) {
+        const blur='blur('+Math.max(1,size*(pass.blur*.7+bloom*.10))+'px)';
+        ctx.filter=ctx.filter==='none' ? blur : ctx.filter+' '+blur;
+      }
+    }
+    ctx.fillText(text,pass.x*size,y+pass.y*size);
+    ctx.restore();
+  }
+  if (layer.finish?.outline) {
+    ctx.strokeStyle=layer.finish.tint;
+    ctx.lineJoin='round';
+    ctx.lineWidth=layer.finish.outline*size/100;
+    ctx.strokeText(text,0,y);
+  }
+  ctx.fillStyle=layer.color;
+  ctx.fillText(text,0,y);
+}
+
+const layouts=new WeakMap();
+function paintKinetic(ctx,layer,spec,style,width,height,size,time) {
+  let layout=layouts.get(layer);
+  if (!layout) {
+    layout=layoutForText(layer.text,spec,style,layer.size,width,height,ctx);
+    layouts.set(layer,layout);
+  }
+  const t=(time-layer.start)/(layer.end-layer.start);
+  for(let i=0;i<layout.units.length;i++) {
+    const item=layout.units[i];
+    const f=kineticFrame(spec,t,i,layout.units.length,treatments[layer.treatment],layer.strength);
+    if(f.opacity<.002) continue;
+    ctx.save();
+    ctx.translate((item.x+f.x)*size,(item.y+f.y)*size);
+    ctx.rotate(f.rotation*Math.PI/180);
+    ctx.scale(f.sx,f.sy);
+    ctx.globalAlpha*=f.opacity;
+    if(f.crop>.002){
+      const y=f.swipe>0 ? (-.56+f.crop*1.12)*size : -.84*size;
+      ctx.beginPath();
+      ctx.rect(-item.width*.58*size-size*.5,y,(item.width*1.16+1)*size,(1.40-f.crop*1.12)*size);
+      ctx.clip();
+    }
+    if(f.blur>.003 && 'filter' in ctx) ctx.filter='blur('+f.blur*size+'px)';
+    if(f.split>.002){
+      ctx.save();
+      ctx.globalAlpha*=f.bloom*.80;
+      ctx.fillStyle='#ff245e'; ctx.fillText(item.text,f.split*size,0);
+      ctx.fillStyle='#1febff'; ctx.fillText(item.text,-f.split*size,0);
+      ctx.restore();
+    }
+    drawTextLook(ctx,layer,item.text,size,0,f.bloom);
+    ctx.restore();
+  }
+}
+
 function draw(ctx, canvas, project, elements, time, blur) {
   const { width,height } = canvas;
   const shortSide = Math.min(width,height);
@@ -76,25 +140,12 @@ function draw(ctx, canvas, project, elements, time, blur) {
       ctx.fillStyle = layer.color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const lines = textLines(ctx,layer.text,width*.92);
-      const spacing = size * 1.12;
-      const each = action => lines.forEach((line,i) => action(line, (i-(lines.length-1)/2)*spacing));
-      for (const pass of textLayers(layer.finish)) {
-        if (pass.role === 'outline') continue;
-        ctx.save();
-        ctx.globalAlpha *= pass.opacity;
-        ctx.fillStyle = pass.color;
-        if (pass.blur && 'filter' in ctx) ctx.filter = 'blur(' + pass.blur * size + 'px)';
-        each((line,y) => ctx.fillText(line,pass.x*size,y+pass.y*size));
-        ctx.restore();
+      const profile=effectFor(layer);
+      if(profile?.kinetic) paintKinetic(ctx,layer,profile.kinetic,style,width,height,size,time);
+      else {
+        const lines=textLines(ctx,layer.text,width*.92);
+        for(let i=0;i<lines.length;i++) drawTextLook(ctx,layer,lines[i],size,(i-(lines.length-1)/2)*size*1.12);
       }
-      if (layer.finish?.outline) {
-        ctx.strokeStyle = layer.finish.tint;
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = layer.finish.outline * size / 100;
-        each((line,y) => ctx.strokeText(line,0,y));
-      }
-      each((line,y) => ctx.fillText(line,0,y));
     } else {
       const element = elements.get(layer.id);
       if (element && (element.tagName !== 'VIDEO' || element.readyState >= 2)) cover(ctx,element,width,height);

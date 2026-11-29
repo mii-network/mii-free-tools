@@ -1,4 +1,4 @@
-import { colorSwatches,hexColor } from './motion-looks.mjs?v=1';
+import { colorSwatches,hexColor } from './motion-looks.mjs?v=2';
 
 export function installPickers(root) {
   const dialog = root.querySelector('#motion-picker');

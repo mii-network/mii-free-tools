@@ -464,3 +464,16 @@ body[data-editor="text"] .composition h1 { font: 850 clamp(.86rem,2vw,1.22rem)/1
   .composition .effects-variation #motion-clear-effect { font-size: .69rem; padding-inline: 6px; }
   .composition .timeline-actions { gap: 3px; }
 }
+
+.composition-layer > .kinetic-text { position: relative; display: block; max-width: none; }
+.kinetic-unit {
+  position: absolute;
+  width: max-content;
+  white-space: pre;
+  transform-origin: center;
+  line-height: 1.12;
+}
+.kinetic-letter { position: relative; }
+.kinetic-ghost { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.kinetic-warm { color: #ff245e; }
+.kinetic-cool { color: #1febff; }

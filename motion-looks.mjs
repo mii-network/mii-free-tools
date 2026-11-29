@@ -54,7 +54,7 @@ export function textLayers(finish) {
   if (!finish) return [];
   const { tint,depth,angle,glow,outline,echo } = finish;
   const layers = [];
-  if (glow) layers.push({ name:'Glow', role:'glow', color:tint,x:0,y:0, blur:.03+glow/88, opacity:Math.min(.92,.3+glow/90) });
+  if (glow) layers.push({ name:'Glow', role:'glow', color:tint,x:0,y:0, blur:.045+glow/260, opacity:Math.min(.96,.56+glow/160) });
   if (echo) {
     const offset = echo / 180;
     layers.push({ name:'Prism warm',role:'echo',color:blendHex(tint,'#ff1957',.74),x:-offset,y:offset*.15,opacity:.69 });
@@ -92,11 +92,26 @@ export function layerOffset(pass, pose, size) {
   return [x * Math.cos(angle) - y * Math.sin(angle),x * Math.sin(angle) + y * Math.cos(angle)];
 }
 
-export function textShadows(finish, size = 1) {
-  return textLayers(finish).filter(pass=>pass.role!=='outline').reverse().map(pass=> {
-    const opacity = Math.round(pass.opacity * 255).toString(16).padStart(2,'0');
-    return (pass.x*size).toFixed(4) + 'em ' + (pass.y*size).toFixed(4) + 'em ' +
-      ((pass.blur ?? 0)*size).toFixed(4) + 'em ' + pass.color + opacity;
-  }).join(', ');
+function tintAlpha(color,opacity) {
+  return color + Math.round(Math.min(1,opacity)*255).toString(16).padStart(2,'0');
 }
 
+export function glowShadows(tint,glow,energy=0) {
+  if (!glow) return '';
+  const power=Math.min(1,glow/80);
+  const inner=.018+power*.046;
+  const middle=.05+power*.15;
+  const outer=.09+power*.42+energy*.20;
+  return [
+    '0 0 '+inner.toFixed(3)+'em '+tintAlpha(tint,.75+power*.25),
+    '0 0 '+middle.toFixed(3)+'em '+tintAlpha(tint,.35+power*.55+energy*.25),
+    '0 0 '+outer.toFixed(3)+'em '+tintAlpha(tint,.18+power*.45+energy*.25),
+  ].join(', ');
+}
+
+export function textShadows(finish,energy = 0) {
+  const shadows = textLayers(finish).filter(pass=>!['outline','glow'].includes(pass.role)).reverse().map(pass=>
+    pass.x.toFixed(4)+'em '+pass.y.toFixed(4)+'em 0 '+tintAlpha(pass.color,pass.opacity));
+  if (finish?.glow) shadows.push(glowShadows(finish.tint,finish.glow,energy));
+  return shadows.join(', ');
+}

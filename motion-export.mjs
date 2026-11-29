@@ -1,5 +1,7 @@
-import { formats, sampleMotion } from './motion-presets.mjs?v=3';
-import { emptyFinish, layerOffset, textLayers, textShadows } from './motion-looks.mjs?v=1';
+import { formats, sampleMotion } from './motion-presets.mjs?v=4';
+import { emptyFinish, layerOffset, textLayers, textShadows } from './motion-looks.mjs?v=2';
+
+import { kineticJSX,kineticXML,kineticStyles } from './motion-kinetic-export.mjs?v=1';
 
 const num = value => String(Number(value.toFixed(5)));
 const csv = (...values) => values.map(num).join(',');
@@ -20,6 +22,7 @@ export const typeStyles = {
 };
 
 export function afterEffectsPreset(profile,options) {
+  if(profile.kinetic && textMode(profile,options)) return kineticJSX(profile,options,typeStyles[options.style]);
   const [width,height] = formats[options.ratio];
   const style = typeStyles[options.style];
   const font = /[^\u0000-\u024f]/u.test(options.text) ? style.jp : style.ae;
@@ -121,6 +124,7 @@ function softGlow(pass) {
 }
 
 export function alightPreset(profile,options) {
+  if(profile.kinetic && textMode(profile,options)) return kineticXML(profile,options,typeStyles[options.style]);
   const [width,height] = formats[options.ratio];
   const base = Math.min(width,height);
   const duration = Math.max(1,Math.round(options.duration*1000));
@@ -165,6 +169,7 @@ export function alightPreset(profile,options) {
 }
 
 export function cssPreset(profile,options) {
+  if(profile.kinetic && textMode(profile,options)) return kineticStyles(profile,options,typeStyles[options.style]);
   const name = 'mii-motion-'+profile.id;
   const frames = sampleMotion(profile,options);
   const finish = options.finish;

@@ -1,14 +1,17 @@
-import { catalog, formats, staticText, treatments } from './motion-presets.mjs?v=3';
-import { afterEffectsPreset, alightPreset, cssPreset, typeStyles } from './motion-export.mjs?v=3';
+import { catalog, formats, staticText, treatments } from './motion-presets.mjs?v=4';
+import { afterEffectsPreset, alightPreset, cssPreset, typeStyles } from './motion-export.mjs?v=4';
 import { activeAt, applyTransform, clamp, editLayerTiming, effectFor, frameTime,
-  keyframeIndex, newLayer, poseAt, setKey, transformAt } from './motion-project.mjs?v=2';
-import { emptyFinish, textShadows, hexColor } from './motion-looks.mjs?v=1';
+  keyframeIndex, newLayer, poseAt, setKey, transformAt } from './motion-project.mjs?v=3';
+import { emptyFinish, hexColor } from './motion-looks.mjs?v=2';
+import { layoutForText } from './motion-kinetic.mjs?v=1';
+import { updateTextLayer,paintTextLayer } from './motion-kinetic-view.mjs?v=1';
 import { installPickers } from './motion-picker.mjs?v=1';
 
 const editor = document.querySelector('#motion-editor');
 const field = (name) => editor.querySelector('#motion-' + name);
 const canvas = field('canvas');
 const stage = field('stage');
+const textMeasure = document.createElement('canvas').getContext('2d');
 const ruler = field('ruler');
 const tracks = field('tracks');
 const timeline = tracks.parentElement;
@@ -118,19 +121,16 @@ function renderLayers() {
   }
   for (const layer of scene.layers) {
     if (!displays.has(layer.id)) displays.set(layer.id,createDisplay(layer));
-    const {wrapper,element} = displays.get(layer.id);
-    canvas.append(wrapper);
-    if (layer.type === 'text') {
-      element.textContent = layer.text;
-      element.style.fontFamily = typeStyles[layer.style].css;
-      element.style.fontWeight = typeStyles[layer.style].weight;
-      element.style.color = layer.color;
-      element.style.fontSize = layer.size + 'cqmin';
-      element.style.textShadow = textShadows(layer.finish);
-      element.style.webkitTextStroke = layer.finish?.outline ?
-        (layer.finish.outline / 100) + 'em ' + layer.finish.tint : '';
-    }
+    const display = displays.get(layer.id);
+    canvas.append(display.wrapper);
+    if (layer.type === 'text') showText(display,layer,layer.text);
   }
+}
+
+function showText(display,layer,text) {
+  const profile=effectFor(layer);
+  updateTextLayer(display,layer,text,profile,typeStyles[layer.style],formats[scene.ratio],textMeasure);
+  paintTextLayer(display,layer,time);
 }
 
 function syncVideo(layer,video,precise) {
@@ -166,6 +166,7 @@ function paint(precise = false) {
     display.wrapper.hidden = !activeAt(layer,time);
     if (display.element.tagName === 'VIDEO') syncVideo(layer,display.element,precise);
     if (display.wrapper.hidden) continue;
+    if (display.kinetic) paintTextLayer(display,layer,time);
     const p = poseAt(layer,time,scene.fps,playing);
     display.wrapper.style.transform = 'translate(' + p.x * size + 'px,' + p.y * size +
       'px) rotate(' + p.rotation + 'deg) scale(' + p.sx + ',' + p.sy + ')';
@@ -448,7 +449,7 @@ function renderEffects() {
     button.title = effect.description;
     button.disabled = !layer;
     button.setAttribute('aria-pressed',String(layer?.effect?.id === effect.id));
-    const badge = effect.look?.finish.depth ? '3D' : effect.look ? 'FX' : 'Aa';
+    const badge = effect.kinetic ? 'FX' : effect.look?.finish.depth ? '3D' : effect.look ? 'FX' : 'Aa';
     const icon = node('span','effect-icon',kind === 'text' ? badge : kind === 'zoom' ? '↗' : '≋');
     if (effect.look) {
       button.dataset.textLook = '';
@@ -689,8 +690,9 @@ for (const name of ['tint',...finishNames]) {
   });
 }
 field('word').addEventListener('input',() => {
-  const element = displays.get(scene.selected)?.element;
-  if (element) { element.textContent = field('word').value; updateBounds(); }
+  const display = displays.get(scene.selected);
+  const layer=selected();
+  if (display && layer?.type==='text') { showText(display,layer,field('word').value); updateBounds(); }
 });
 
 for (const part of ['in','out']) {
@@ -807,6 +809,8 @@ function presetContext() {
     treatment:treatments[layer.treatment], duration:layer.end-layer.start,
     strength:layer.strength, blur:layer.blur, text:layer.text, style:layer.style, size:layer.size, color:layer.color,
     ratio:scene.ratio,fps:scene.fps,isText:layer.type === 'text',finish:layer.finish,
+    layout:profile.kinetic ? layoutForText(layer.text,profile.kinetic,typeStyles[layer.style],
+      layer.size,...formats[scene.ratio],textMeasure) : null,
   }];
 }
 
@@ -859,7 +863,7 @@ async function exportComposition(format) {
   grid.inert = true;
   editor.querySelector('.composition-tools').inert = true;
   try {
-    const rendering = await import('./motion-render.mjs?v=2');
+    const rendering = await import('./motion-render.mjs?v=3');
     const result = await rendering.renderComposition(project,assets,format,time,controller.signal,
       fraction => { field('render-meter').value = fraction; });
     saveBlob(result.blob,'mii-composition.' + result.extension);
